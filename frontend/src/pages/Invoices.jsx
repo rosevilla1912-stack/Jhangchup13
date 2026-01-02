@@ -43,7 +43,10 @@ const Invoices = () => {
     items: [{ description: "Room Accommodation", quantity: 1, amount: 0 }],
     tax_rate: 18,
     notes: "",
-    include_gst: true
+    include_gst: true,
+    gstin: "",
+    business_name: "",
+    business_address: ""
   });
 
   useEffect(() => {
@@ -112,7 +115,10 @@ const Invoices = () => {
       items: [{ description: "Room Accommodation", quantity: 1, amount: 0 }],
       tax_rate: 18,
       notes: "",
-      include_gst: true
+      include_gst: true,
+      gstin: "",
+      business_name: "",
+      business_address: ""
     });
   };
 
