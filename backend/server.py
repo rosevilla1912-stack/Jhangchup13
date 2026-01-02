@@ -43,6 +43,12 @@ razorpay_client = None
 if RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:
     razorpay_client = razorpay.Client(auth=(RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET))
 
+# Resend Email Configuration
+RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
+SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
+if RESEND_API_KEY:
+    resend.api_key = RESEND_API_KEY
+
 # Subscription Plans (in INR - Yearly)
 SUBSCRIPTION_PLANS = {
     "basic": {"name": "Basic", "price": 4999.00, "rooms_limit": 10, "currency": "inr", "period": "year"},
