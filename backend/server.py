@@ -440,22 +440,46 @@ async def register(user_data: UserCreate):
         raise HTTPException(status_code=400, detail="Email already registered")
     
     user_id = str(uuid.uuid4())
+    property_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc)
     trial_ends = now + timedelta(days=FREE_TRIAL_DAYS)
+    
+    property_name = user_data.property_name or f"{user_data.name}'s Property"
     
     user = {
         "id": user_id,
         "email": user_data.email,
         "password": hash_password(user_data.password),
         "name": user_data.name,
-        "property_name": user_data.property_name or f"{user_data.name}'s Property",
+        "property_name": property_name,  # Kept for backward compatibility
+        "active_property_id": property_id,
         "created_at": now.isoformat(),
         "subscription_status": "trial",
         "trial_ends_at": trial_ends.isoformat(),
         "subscription_plan": None
     }
     
+    # Create default property
+    default_property = {
+        "id": property_id,
+        "user_id": user_id,
+        "name": property_name,
+        "address": "",
+        "city": "",
+        "state": "",
+        "pincode": "",
+        "phone": "",
+        "email": user_data.email,
+        "gstin": "",
+        "check_in_time": "14:00",
+        "check_out_time": "11:00",
+        "is_default": True,
+        "created_at": now.isoformat(),
+        "updated_at": now.isoformat()
+    }
+    
     await db.users.insert_one(user)
+    await db.properties.insert_one(default_property)
     token = create_token(user_id, user_data.email)
     
     return {
@@ -464,7 +488,8 @@ async def register(user_data: UserCreate):
             "id": user_id,
             "email": user_data.email,
             "name": user_data.name,
-            "property_name": user["property_name"],
+            "property_name": property_name,
+            "active_property_id": property_id,
             "subscription_status": "trial",
             "trial_ends_at": trial_ends.isoformat()
         }
