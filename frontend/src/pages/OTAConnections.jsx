@@ -26,7 +26,8 @@ import {
 } from "../components/ui/alert-dialog";
 import { Plus, Link2, RefreshCw, Trash2, ExternalLink, Check, AlertCircle } from "lucide-react";
 import { FaAirbnb } from "react-icons/fa";
-import { SiBookingdotcom, SiExpedia, SiTripadvisor } from "react-icons/si";
+import { SiExpedia, SiTripadvisor } from "react-icons/si";
+import { MdHotel } from "react-icons/md";
 
 const platforms = [
   { id: "airbnb", name: "Airbnb", icon: FaAirbnb, color: "text-rose-500" },
