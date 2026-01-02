@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { getProperties } from "../lib/api";
 import { 
   LayoutDashboard, 
   BedDouble, 
@@ -14,7 +15,8 @@ import {
   X,
   LogOut,
   Building2,
-  ChevronDown
+  ChevronDown,
+  Check
 } from "lucide-react";
 import { Button } from "./ui/button";
 import {
@@ -23,12 +25,14 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
 } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { Badge } from "./ui/badge";
 
 const navItems = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { path: "/properties", label: "Properties", icon: Building2 },
   { path: "/rooms", label: "Rooms", icon: BedDouble },
   { path: "/calendar", label: "Calendar", icon: CalendarDays },
   { path: "/bookings", label: "Bookings", icon: FileText },
@@ -41,18 +45,44 @@ const navItems = [
 
 const Layout = ({ children }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [properties, setProperties] = useState([]);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, activePropertyId, switchProperty } = useAuth();
+
+  useEffect(() => {
+    fetchProperties();
+  }, []);
+
+  const fetchProperties = async () => {
+    try {
+      const response = await getProperties();
+      setProperties(response.data.properties);
+    } catch (error) {
+      console.error("Failed to fetch properties");
+    }
+  };
 
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
 
+  const handleSwitchProperty = async (propertyId) => {
+    try {
+      await switchProperty(propertyId);
+      // Refresh the current page data
+      window.location.reload();
+    } catch (error) {
+      console.error("Failed to switch property");
+    }
+  };
+
   const getInitials = (name) => {
     return name?.split(" ").map(n => n[0]).join("").toUpperCase() || "U";
   };
+
+  const activeProperty = properties.find(p => p.id === activePropertyId);
 
   return (
     <div className="min-h-screen bg-background">
@@ -139,6 +169,53 @@ const Layout = ({ children }) => {
             </div>
           </div>
 
+          {/* Property Switcher */}
+          {properties.length > 0 && (
+            <div className="p-4 border-b border-border/60">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="w-full flex items-center gap-3 p-2 rounded-lg bg-muted/50 hover:bg-muted transition-colors" data-testid="property-switcher">
+                    <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <Building2 className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="flex-1 text-left min-w-0">
+                      <p className="font-medium text-sm truncate">{activeProperty?.name || "Select Property"}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {properties.length > 1 ? `${properties.length} properties` : "1 property"}
+                      </p>
+                    </div>
+                    <ChevronDown className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-56">
+                  <DropdownMenuLabel>Switch Property</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {properties.map((property) => (
+                    <DropdownMenuItem 
+                      key={property.id}
+                      onClick={() => handleSwitchProperty(property.id)}
+                      className="cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 flex-1">
+                        <Building2 className="h-4 w-4" />
+                        <span className="truncate">{property.name}</span>
+                      </div>
+                      {activePropertyId === property.id && (
+                        <Check className="h-4 w-4 text-primary" />
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/properties" className="cursor-pointer">
+                      Manage Properties
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
+
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto p-4 space-y-1">
             {navItems.map((item) => {
@@ -186,7 +263,7 @@ const Layout = ({ children }) => {
                   </Avatar>
                   <div className="flex-1 text-left">
                     <p className="font-medium text-sm truncate">{user?.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{user?.property_name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
                   </div>
                   <ChevronDown className="h-4 w-4 text-muted-foreground" />
                 </button>
