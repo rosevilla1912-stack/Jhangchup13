@@ -70,13 +70,41 @@ const Invoices = () => {
         getBookings(),
         getProperties()
       ]);
-      ]);
       setInvoices(invoicesRes.data);
       setBookings(bookingsRes.data);
+      
+      // Get active property info
+      const activeProp = propertiesRes.data.properties?.find(p => p.id === activePropertyId);
+      setActiveProperty(activeProp);
     } catch (error) {
       toast.error("Failed to load data");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const getBookingForInvoice = (invoiceBookingId) => {
+    return bookings.find(b => b.id === invoiceBookingId);
+  };
+
+  const handleSendWhatsApp = (invoice) => {
+    const booking = getBookingForInvoice(invoice.booking_id);
+    const guestPhone = booking?.guest_phone;
+    
+    if (!guestPhone) {
+      toast.error("Guest phone number not found for this invoice");
+      return;
+    }
+    
+    const propertyName = activeProperty?.name || "Your Property";
+    const propertyGstin = activeProperty?.gstin;
+    
+    const result = sendInvoiceWhatsApp(invoice, propertyName, propertyGstin, guestPhone);
+    
+    if (result.success) {
+      toast.success("Opening WhatsApp...");
+    } else {
+      toast.error(result.error || "Failed to open WhatsApp");
     }
   };
 
