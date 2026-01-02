@@ -74,9 +74,17 @@ export const createCheckoutSession = (plan) => api.post("/subscription/checkout"
 export const getCheckoutStatus = (sessionId) => api.get(`/subscription/checkout/status/${sessionId}`);
 
 // Dashboard
-export const getDashboardStats = () => api.get("/dashboard/stats");
+export const getDashboardStats = (propertyId) => api.get("/dashboard/stats", { params: propertyId ? { property_id: propertyId } : {} });
 
 // Settings
 export const getEmailStatus = () => api.get("/settings/email-status");
+
+// Properties
+export const getProperties = () => api.get("/properties");
+export const getProperty = (id) => api.get(`/properties/${id}`);
+export const createProperty = (data) => api.post("/properties", data);
+export const updateProperty = (id, data) => api.put(`/properties/${id}`, data);
+export const deleteProperty = (id) => api.delete(`/properties/${id}`);
+export const setActiveProperty = (id) => api.post(`/properties/${id}/set-active`);
 
 export default api;
