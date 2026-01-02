@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { getDashboardStats } from "../lib/api";
+import { getDashboardStats, getEmailStatus } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
@@ -12,17 +12,22 @@ import {
   DollarSign, 
   TrendingUp,
   ArrowRight,
-  Clock
+  Clock,
+  Mail,
+  CheckCircle,
+  Info
 } from "lucide-react";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
 const Dashboard = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [emailStatus, setEmailStatus] = useState(null);
   const { user } = useAuth();
 
   useEffect(() => {
     fetchStats();
+    fetchEmailStatus();
   }, []);
 
   const fetchStats = async () => {
