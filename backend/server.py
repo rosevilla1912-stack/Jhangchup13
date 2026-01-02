@@ -201,6 +201,170 @@ async def get_current_user(authorization: str = Header(None)):
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
+# ==================== EMAIL HELPERS ====================
+
+async def send_email_async(to_email: str, subject: str, html_content: str):
+    """Send email asynchronously using Resend"""
+    if not RESEND_API_KEY:
+        logging.warning("Email not sent - RESEND_API_KEY not configured")
+        return None
+    
+    params = {
+        "from": SENDER_EMAIL,
+        "to": [to_email],
+        "subject": subject,
+        "html": html_content
+    }
+    
+    try:
+        result = await asyncio.to_thread(resend.Emails.send, params)
+        logging.info(f"Email sent to {to_email}: {result.get('id')}")
+        return result
+    except Exception as e:
+        logging.error(f"Failed to send email to {to_email}: {str(e)}")
+        return None
+
+def generate_booking_confirmation_email(booking: dict, room: dict, property_name: str) -> str:
+    """Generate HTML email for guest booking confirmation"""
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: linear-gradient(135deg, #2d5a3d 0%, #1a3d2a 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+            <h1 style="color: white; margin: 0; font-size: 28px;">Booking Confirmed!</h1>
+            <p style="color: #a8d5ba; margin: 10px 0 0 0;">{property_name}</p>
+        </div>
+        
+        <div style="background: #f8f9fa; padding: 30px; border-radius: 0 0 10px 10px;">
+            <p style="font-size: 16px;">Dear <strong>{booking['guest_name']}</strong>,</p>
+            <p>Thank you for your booking! We're excited to host you.</p>
+            
+            <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2d5a3d;">
+                <h3 style="margin: 0 0 15px 0; color: #2d5a3d;">Booking Details</h3>
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Room</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{room['name']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Check-in</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{booking['check_in']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Check-out</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{booking['check_out']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Guests</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{booking['num_guests']}</td>
+                    </tr>
+                    <tr style="border-top: 1px solid #eee;">
+                        <td style="padding: 12px 0 8px 0; color: #666;">Total Amount</td>
+                        <td style="padding: 12px 0 8px 0; text-align: right; font-weight: bold; font-size: 18px; color: #2d5a3d;">₹{booking['total_amount']:,.2f}</td>
+                    </tr>
+                </table>
+            </div>
+            
+            {f'<p style="background: #fff3cd; padding: 12px; border-radius: 6px; color: #856404;"><strong>Special Requests:</strong> {booking["special_requests"]}</p>' if booking.get('special_requests') else ''}
+            
+            <p style="color: #666; font-size: 14px; margin-top: 20px;">
+                If you have any questions, please don't hesitate to contact us.
+            </p>
+            
+            <p style="margin-top: 30px;">
+                Best regards,<br>
+                <strong>{property_name}</strong>
+            </p>
+        </div>
+        
+        <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
+            <p>Powered by Booksetu</p>
+        </div>
+    </body>
+    </html>
+    """
+
+def generate_owner_notification_email(booking: dict, room: dict, property_name: str) -> str:
+    """Generate HTML email for owner new booking notification"""
+    return f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    </head>
+    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="background: linear-gradient(135deg, #2d5a3d 0%, #1a3d2a 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+            <h1 style="color: white; margin: 0; font-size: 28px;">New Booking!</h1>
+            <p style="color: #a8d5ba; margin: 10px 0 0 0;">{property_name}</p>
+        </div>
+        
+        <div style="background: #f8f9fa; padding: 30px; border-radius: 0 0 10px 10px;">
+            <p style="font-size: 16px;">You have received a new booking.</p>
+            
+            <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2d5a3d;">
+                <h3 style="margin: 0 0 15px 0; color: #2d5a3d;">Guest Information</h3>
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Name</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{booking['guest_name']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Email</td>
+                        <td style="padding: 8px 0; text-align: right;">{booking['guest_email']}</td>
+                    </tr>
+                    {f'<tr><td style="padding: 8px 0; color: #666;">Phone</td><td style="padding: 8px 0; text-align: right;">{booking["guest_phone"]}</td></tr>' if booking.get('guest_phone') else ''}
+                </table>
+            </div>
+            
+            <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f0ad4e;">
+                <h3 style="margin: 0 0 15px 0; color: #f0ad4e;">Booking Details</h3>
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Room</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{room['name']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Check-in</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{booking['check_in']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Check-out</td>
+                        <td style="padding: 8px 0; text-align: right; font-weight: bold;">{booking['check_out']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Guests</td>
+                        <td style="padding: 8px 0; text-align: right;">{booking['num_guests']}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 8px 0; color: #666;">Source</td>
+                        <td style="padding: 8px 0; text-align: right;"><span style="background: #e7f5ff; padding: 2px 8px; border-radius: 4px; font-size: 12px;">{booking.get('source', 'direct').upper()}</span></td>
+                    </tr>
+                    <tr style="border-top: 1px solid #eee;">
+                        <td style="padding: 12px 0 8px 0; color: #666;">Total Amount</td>
+                        <td style="padding: 12px 0 8px 0; text-align: right; font-weight: bold; font-size: 18px; color: #2d5a3d;">₹{booking['total_amount']:,.2f}</td>
+                    </tr>
+                </table>
+            </div>
+            
+            {f'<p style="background: #fff3cd; padding: 12px; border-radius: 6px; color: #856404;"><strong>Special Requests:</strong> {booking["special_requests"]}</p>' if booking.get('special_requests') else ''}
+            
+            <p style="color: #666; font-size: 14px; margin-top: 20px;">
+                Log in to Booksetu to manage this booking.
+            </p>
+        </div>
+        
+        <div style="text-align: center; padding: 20px; color: #999; font-size: 12px;">
+            <p>Powered by Booksetu</p>
+        </div>
+    </body>
+    </html>
+    """
+
 # ==================== AUTH ROUTES ====================
 
 @api_router.post("/auth/register")
