@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { getBookings, getRooms, createBooking, updateBooking, deleteBooking } from "../lib/api";
+import { getBookings, getRooms, createBooking, updateBooking, deleteBooking, getProperties } from "../lib/api";
+import { sendBookingWhatsApp } from "../lib/whatsapp";
+import { useAuth } from "../contexts/AuthContext";
 import { toast } from "sonner";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -39,7 +41,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../components/ui/alert-dialog";
-import { Plus, CalendarCheck, Edit, Trash2, Eye } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../components/ui/tooltip";
+import { Plus, CalendarCheck, Edit, Trash2, MessageCircle } from "lucide-react";
 
 const sources = ["direct", "airbnb", "booking", "expedia", "other"];
 
