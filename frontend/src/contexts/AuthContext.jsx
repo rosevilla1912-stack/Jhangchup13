@@ -8,6 +8,7 @@ const API_URL = process.env.REACT_APP_BACKEND_URL;
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activePropertyId, setActivePropertyId] = useState(null);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -24,6 +25,7 @@ export const AuthProvider = ({ children }) => {
         headers: { Authorization: `Bearer ${token}` }
       });
       setUser(response.data);
+      setActivePropertyId(response.data.active_property_id);
     } catch (error) {
       localStorage.removeItem("token");
     } finally {
@@ -35,6 +37,7 @@ export const AuthProvider = ({ children }) => {
     const response = await axios.post(`${API_URL}/api/auth/login`, { email, password });
     localStorage.setItem("token", response.data.token);
     setUser(response.data.user);
+    setActivePropertyId(response.data.user.active_property_id);
     return response.data;
   };
 
@@ -42,18 +45,44 @@ export const AuthProvider = ({ children }) => {
     const response = await axios.post(`${API_URL}/api/auth/register`, data);
     localStorage.setItem("token", response.data.token);
     setUser(response.data.user);
+    setActivePropertyId(response.data.user.active_property_id);
     return response.data;
   };
 
   const logout = () => {
     localStorage.removeItem("token");
     setUser(null);
+    setActivePropertyId(null);
+  };
+
+  const switchProperty = async (propertyId) => {
+    try {
+      const token = localStorage.getItem("token");
+      await axios.post(`${API_URL}/api/properties/${propertyId}/set-active`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setActivePropertyId(propertyId);
+      // Update user state
+      setUser(prev => ({ ...prev, active_property_id: propertyId }));
+    } catch (error) {
+      console.error("Failed to switch property:", error);
+      throw error;
+    }
   };
 
   const getToken = () => localStorage.getItem("token");
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading, getToken }}>
+    <AuthContext.Provider value={{ 
+      user, 
+      login, 
+      register, 
+      logout, 
+      loading, 
+      getToken, 
+      activePropertyId, 
+      switchProperty 
+    }}>
       {children}
     </AuthContext.Provider>
   );
