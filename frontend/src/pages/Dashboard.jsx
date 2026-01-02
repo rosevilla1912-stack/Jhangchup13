@@ -41,6 +41,15 @@ const Dashboard = () => {
     }
   };
 
+  const fetchEmailStatus = async () => {
+    try {
+      const response = await getEmailStatus();
+      setEmailStatus(response.data);
+    } catch (error) {
+      console.error("Failed to fetch email status:", error);
+    }
+  };
+
   const statCards = [
     { 
       title: "Total Rooms", 
