@@ -109,6 +109,38 @@ const Dashboard = () => {
 
   return (
     <div className="space-y-8" data-testid="dashboard">
+      {/* Email Notification Status Banner */}
+      {emailStatus && (
+        <Card className={emailStatus.configured ? "bg-green-50 border-green-200" : "bg-blue-50 border-blue-200"}>
+          <CardContent className="p-4 flex items-center gap-3">
+            {emailStatus.configured ? (
+              <>
+                <CheckCircle className="h-5 w-5 text-green-600" />
+                <div>
+                  <p className="font-medium text-green-800">Email Notifications Active</p>
+                  <p className="text-sm text-green-700">
+                    Booking confirmations will be sent to guests and owners automatically.
+                  </p>
+                </div>
+              </>
+            ) : (
+              <>
+                <Info className="h-5 w-5 text-blue-600" />
+                <div>
+                  <p className="font-medium text-blue-800">Email Notifications Available</p>
+                  <p className="text-sm text-blue-700">
+                    Add a Resend API key to send automatic booking confirmations. Get your key at{" "}
+                    <a href="https://resend.com" target="_blank" rel="noopener noreferrer" className="underline font-medium">
+                      resend.com
+                    </a>
+                  </p>
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
