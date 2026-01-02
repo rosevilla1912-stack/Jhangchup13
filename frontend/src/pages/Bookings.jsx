@@ -508,6 +508,25 @@ const Bookings = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-1">
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button 
+                                variant="ghost" 
+                                size="icon"
+                                className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                                onClick={() => handleSendWhatsApp(booking)}
+                                disabled={!booking.guest_phone}
+                                data-testid={`whatsapp-booking-${booking.id}`}
+                              >
+                                <MessageCircle className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              {booking.guest_phone ? "Send via WhatsApp" : "No phone number"}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                         <Button 
                           variant="ghost" 
                           size="icon"
