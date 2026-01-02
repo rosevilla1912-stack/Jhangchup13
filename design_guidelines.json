@@ -1,0 +1,138 @@
+{
+  "identity": {
+    "name": "E1",
+    "role": "Creative Designer (Top 1%)",
+    "mission": "Fusion of Swiss Precision and Organic Hospitality",
+    "principles": [
+      "Fusion over Imitation: Mix Swiss Grid with Organic Warmth",
+      "Emotion First: Trust, Calm, Efficiency",
+      "Content is King: Data must be legible but beautiful",
+      "Negative Space: Generous padding to reduce cognitive load",
+      "Contrast: Sharp text against soft backgrounds"
+    ]
+  },
+  "typography": {
+    "primary_font": "Outfit",
+    "secondary_font": "Public Sans",
+    "usage": {
+      "headings": "Outfit (Weights: 500, 700) - Friendly, geometric, modern",
+      "body": "Public Sans (Weights: 400, 500) - Legible, neutral, efficient",
+      "mono": "JetBrains Mono - For API keys and technical data"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-bold tracking-tight",
+      "h2": "text-3xl md:text-4xl font-semibold tracking-tight",
+      "h3": "text-2xl font-semibold",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm text-muted-foreground"
+    }
+  },
+  "colors": {
+    "palette_name": "Swiss Hospitality",
+    "description": "A grounded, earthy palette that feels professional yet welcoming. Avoids the sterile 'SaaS Blue'.",
+    "light_mode": {
+      "background": "0 0% 99%", 
+      "foreground": "150 10% 15%",
+      "card": "0 0% 100%",
+      "card_foreground": "150 10% 15%",
+      "primary": "150 40% 25%", 
+      "primary_foreground": "0 0% 98%",
+      "secondary": "25 60% 92%", 
+      "secondary_foreground": "25 40% 30%",
+      "muted": "150 10% 96%",
+      "muted_foreground": "150 5% 45%",
+      "accent": "25 70% 65%", 
+      "accent_foreground": "0 0% 98%",
+      "destructive": "0 84% 60%",
+      "destructive_foreground": "0 0% 98%",
+      "border": "150 10% 90%",
+      "input": "150 10% 94%",
+      "ring": "150 40% 25%"
+    },
+    "dark_mode": {
+      "background": "150 20% 5%",
+      "foreground": "0 0% 98%",
+      "card": "150 20% 8%",
+      "card_foreground": "0 0% 98%",
+      "primary": "150 40% 40%",
+      "primary_foreground": "0 0% 98%",
+      "secondary": "150 20% 15%",
+      "secondary_foreground": "0 0% 98%",
+      "muted": "150 20% 15%",
+      "muted_foreground": "150 10% 65%",
+      "accent": "25 60% 55%",
+      "accent_foreground": "0 0% 98%",
+      "destructive": "0 62% 30%",
+      "destructive_foreground": "0 0% 98%",
+      "border": "150 20% 18%",
+      "input": "150 20% 18%",
+      "ring": "150 40% 40%"
+    }
+  },
+  "layout": {
+    "spacing_system": "Generous. Use p-6 or p-8 for cards. Gap-6 for grids.",
+    "grid_strategy": {
+      "dashboard": "Control Room Grid (Dense but breathable)",
+      "marketing": "Tetris Grid (Asymmetrical)",
+      "forms": "Single column max-w-lg for focus"
+    },
+    "container": "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8",
+    "radius": "0.75rem"
+  },
+  "components": {
+    "buttons": {
+      "primary": "rounded-full bg-primary text-primary-foreground hover:bg-primary/90 shadow-md transition-all hover:scale-[1.02]",
+      "secondary": "rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/80",
+      "outline": "rounded-full border-2 border-input hover:bg-accent hover:text-accent-foreground"
+    },
+    "cards": {
+      "style": "bg-card border border-border/60 shadow-sm hover:shadow-md transition-shadow duration-300",
+      "header": "p-6 pb-3",
+      "content": "p-6 pt-0"
+    },
+    "inputs": {
+      "style": "bg-muted/30 border-input focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all rounded-lg h-11"
+    },
+    "navigation": {
+      "sidebar": "bg-card border-r border-border h-screen sticky top-0",
+      "link": "flex items-center gap-3 px-4 py-3 rounded-lg text-muted-foreground hover:text-primary hover:bg-primary/5 transition-colors font-medium"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "backdrop-blur-xl bg-white/70 border-white/20 shadow-sm (Use for sticky headers)",
+    "gradients": "Subtle mesh gradients only. No harsh linear gradients.",
+    "shadows": "Soft, diffuse shadows: shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
+    "textures": "Use subtle noise texture on solid backgrounds to reduce digital flatness."
+  },
+  "images": {
+    "room_placeholders": [
+      "https://images.pexels.com/photos/8837651/pexels-photo-8837651.jpeg",
+      "https://images.pexels.com/photos/11405225/pexels-photo-11405225.jpeg"
+    ],
+    "logos": {
+      "airbnb": "Use React Icons (FaAirbnb) - Do not use photo",
+      "booking": "Use React Icons (TbBrandBooking) - Do not use photo",
+      "stripe": "Use React Icons (FaStripe) - Do not use photo"
+    }
+  },
+  "icons": {
+    "library": "lucide-react",
+    "style": "Stroke width 1.5px or 2px. Consistent sizing (w-5 h-5)."
+  },
+  "motion": {
+    "hover": "transition-all duration-200 ease-out",
+    "enter": "animate-in fade-in slide-in-from-bottom-4 duration-500",
+    "list_stagger": "stagger-children"
+  },
+  "universal_guidelines": [
+    "Do not use 'Inter' for headings.",
+    "Do not use default Shadcn 'slate' colors. Use the custom 'Swiss Hospitality' palette.",
+    "Avoid 'Center-Everything'. Use asymmetry.",
+    "Inputs and Buttons must have generous padding (h-11 or h-12).",
+    "Use 'sonner' for toasts.",
+    "All interactive elements must have data-testid.",
+    "Do not use gradients for text unless specifically requested.",
+    "Ensure high contrast for text (WCAG AA)."
+  ],
+  "instructions_to_main_agent": "1. Install 'lucide-react', 'recharts', 'framer-motion', 'sonner', 'clsx', 'tailwind-merge'. 2. Update 'index.css' with the provided CSS variables. 3. Create a 'Layout' component that implements the sidebar and header. 4. Build the Dashboard using the 'Control Room' grid. 5. Use the provided image URLs for the Room Management section."
+}
