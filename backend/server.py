@@ -526,6 +526,27 @@ async def create_booking(booking_data: BookingCreate, user: dict = Depends(get_c
             {"$inc": {"total_bookings": 1, "total_spent": booking_data.total_amount}}
         )
     
+    # Send email notifications (non-blocking)
+    property_name = user.get("property_name", "Your Property")
+    room_info = {"name": room.get("name", "Room"), **room}
+    
+    # Email to guest (booking confirmation)
+    if booking_data.guest_email:
+        guest_email_html = generate_booking_confirmation_email(booking, room_info, property_name)
+        asyncio.create_task(send_email_async(
+            booking_data.guest_email,
+            f"Booking Confirmed - {property_name}",
+            guest_email_html
+        ))
+    
+    # Email to owner (new booking notification)
+    owner_email_html = generate_owner_notification_email(booking, room_info, property_name)
+    asyncio.create_task(send_email_async(
+        user["email"],
+        f"New Booking: {booking_data.guest_name} - {room_info['name']}",
+        owner_email_html
+    ))
+    
     return {**booking, "_id": None}
 
 @api_router.get("/bookings")
