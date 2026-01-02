@@ -40,8 +40,9 @@ const Invoices = () => {
   const [formData, setFormData] = useState({
     booking_id: "",
     items: [{ description: "Room Accommodation", quantity: 1, amount: 0 }],
-    tax_rate: 10,
-    notes: ""
+    tax_rate: 18,
+    notes: "",
+    include_gst: true
   });
 
   useEffect(() => {
@@ -108,8 +109,9 @@ const Invoices = () => {
     setFormData({
       booking_id: "",
       items: [{ description: "Room Accommodation", quantity: 1, amount: 0 }],
-      tax_rate: 10,
-      notes: ""
+      tax_rate: 18,
+      notes: "",
+      include_gst: true
     });
   };
 
@@ -298,7 +300,7 @@ const Invoices = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="tax_rate">Tax Rate (%)</Label>
+                    <Label htmlFor="tax_rate">GST Rate (%)</Label>
                     <Input
                       id="tax_rate"
                       type="number"
@@ -308,9 +310,12 @@ const Invoices = () => {
                       value={formData.tax_rate}
                       onChange={(e) => setFormData({ ...formData, tax_rate: parseFloat(e.target.value) })}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      CGST: {formData.tax_rate/2}% + SGST: {formData.tax_rate/2}%
+                    </p>
                   </div>
                   <div className="space-y-2">
-                    <Label>Total</Label>
+                    <Label>Total (incl. GST)</Label>
                     <div className="h-10 flex items-center px-3 bg-muted rounded-md font-bold">
                       ₹{calculateTotal().toFixed(2)}
                     </div>
