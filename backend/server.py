@@ -46,8 +46,10 @@ if RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET:
 # Resend Email Configuration
 RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
 SENDER_EMAIL = os.environ.get('SENDER_EMAIL', 'onboarding@resend.dev')
-if RESEND_API_KEY:
+EMAIL_CONFIGURED = False
+if RESEND_API_KEY and not RESEND_API_KEY.startswith('sk-emergent'):
     resend.api_key = RESEND_API_KEY
+    EMAIL_CONFIGURED = True
 
 # Subscription Plans (in INR - Yearly)
 SUBSCRIPTION_PLANS = {
