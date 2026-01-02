@@ -154,6 +154,9 @@ class InvoiceCreate(BaseModel):
     tax_rate: float = 18.0  # Default GST rate in India
     notes: Optional[str] = ""
     include_gst: bool = True
+    gstin: Optional[str] = ""  # GSTIN for registered businesses
+    business_name: Optional[str] = ""  # Business name for B2B invoices
+    business_address: Optional[str] = ""  # Business address
 
 class SubscriptionCreate(BaseModel):
     plan: str
