@@ -207,8 +207,8 @@ async def get_current_user(authorization: str = Header(None)):
 
 async def send_email_async(to_email: str, subject: str, html_content: str):
     """Send email asynchronously using Resend"""
-    if not RESEND_API_KEY:
-        logging.warning("Email not sent - RESEND_API_KEY not configured")
+    if not EMAIL_CONFIGURED:
+        logging.info(f"Email not sent to {to_email} - RESEND_API_KEY not configured (requires Resend API key from resend.com)")
         return None
     
     params = {
