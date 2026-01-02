@@ -138,20 +138,20 @@ const Subscription = () => {
 
   const planFeatures = {
     basic: [
+      "1 property",
       "Up to 10 rooms",
       "Booking calendar",
       "OTA integrations",
-      "Basic reporting",
       "Email support",
       "Invoice generation"
     ],
     professional: [
-      "Up to 50 rooms",
+      "Unlimited properties",
+      "Up to 50 rooms per property",
       "All Basic features",
       "Advanced analytics",
       "Priority support",
-      "GST compliant invoices",
-      "Custom rate management"
+      "GST compliant invoices"
     ]
   };
 
