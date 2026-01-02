@@ -26,14 +26,14 @@ import {
 } from "../components/ui/alert-dialog";
 import { Plus, Link2, RefreshCw, Trash2, ExternalLink, Check, AlertCircle } from "lucide-react";
 import { FaAirbnb } from "react-icons/fa";
-import { SiExpedia, SiTripadvisor, SiAgoda } from "react-icons/si";
-import { MdHotel, MdFlight } from "react-icons/md";
+import { SiExpedia, SiTripadvisor } from "react-icons/si";
+import { MdHotel, MdFlight, MdTravelExplore } from "react-icons/md";
 
 const platforms = [
   { id: "airbnb", name: "Airbnb", icon: FaAirbnb, color: "text-rose-500" },
   { id: "booking", name: "Booking.com", icon: MdHotel, color: "text-blue-600" },
   { id: "makemytrip", name: "MakeMyTrip", icon: MdFlight, color: "text-red-500" },
-  { id: "agoda", name: "Agoda", icon: SiAgoda, color: "text-purple-600" },
+  { id: "agoda", name: "Agoda", icon: MdTravelExplore, color: "text-purple-600" },
   { id: "expedia", name: "Expedia", icon: SiExpedia, color: "text-yellow-600" },
   { id: "tripadvisor", name: "TripAdvisor", icon: SiTripadvisor, color: "text-green-600" },
 ];
