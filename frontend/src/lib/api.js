@@ -76,4 +76,7 @@ export const getCheckoutStatus = (sessionId) => api.get(`/subscription/checkout/
 // Dashboard
 export const getDashboardStats = () => api.get("/dashboard/stats");
 
+// Settings
+export const getEmailStatus = () => api.get("/settings/email-status");
+
 export default api;
