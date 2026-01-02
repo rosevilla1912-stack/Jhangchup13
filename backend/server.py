@@ -53,8 +53,8 @@ if RESEND_API_KEY and not RESEND_API_KEY.startswith('sk-emergent'):
 
 # Subscription Plans (in INR - Yearly)
 SUBSCRIPTION_PLANS = {
-    "basic": {"name": "Basic", "price": 4999.00, "rooms_limit": 10, "currency": "inr", "period": "year"},
-    "professional": {"name": "Professional", "price": 8999.00, "rooms_limit": 50, "currency": "inr", "period": "year"},
+    "basic": {"name": "Basic", "price": 4999.00, "rooms_limit": 10, "properties_limit": 1, "currency": "inr", "period": "year"},
+    "professional": {"name": "Professional", "price": 8999.00, "rooms_limit": 50, "properties_limit": -1, "currency": "inr", "period": "year"},  # -1 = unlimited
 }
 
 # Default GST rate (can be customized by admin)
