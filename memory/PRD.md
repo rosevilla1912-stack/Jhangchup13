@@ -10,6 +10,7 @@ Create a property management application called "Booksetu" for property owners w
 - Subscription model with Razorpay after 6-month free trial
 - All prices in Indian Rupees (INR)
 - Email notifications for bookings (via Resend)
+- Multi-property support (Pro plan only)
 
 ## User Personas
 1. **Property Owner** - Small hotel/vacation rental owner managing 1-50 rooms
@@ -18,14 +19,15 @@ Create a property management application called "Booksetu" for property owners w
 ## Core Requirements
 - JWT-based authentication
 - Razorpay subscription payments (UPI, Cards, Net Banking)
-- Room CRUD operations
-- Booking management with calendar view
+- Multi-property management (1 for Basic, unlimited for Pro)
+- Room CRUD operations (per property)
+- Booking management with calendar view (per property)
 - Rate management (base, seasonal, weekend, special)
 - Invoice generation with PDF download, GST toggle, GSTIN for B2B
 - OTA platform connection interface (simulated)
-- Guest management
-- Dashboard analytics
-- Email notifications for new bookings
+- Guest management (per property)
+- Dashboard analytics (per property)
+- Email notifications for bookings
 
 ## Architecture
 - **Frontend**: React + TailwindCSS + Shadcn/UI
@@ -34,26 +36,44 @@ Create a property management application called "Booksetu" for property owners w
 - **Auth**: JWT with bcrypt password hashing
 - **Emails**: Resend (requires API key)
 
+## Subscription Plans
+| Feature | Basic (₹4,999/year) | Professional (₹8,999/year) |
+|---------|---------------------|---------------------------|
+| Properties | 1 | Unlimited |
+| Rooms | 10 | 50 per property |
+| OTA Integrations | ✓ | ✓ |
+| Booking Calendar | ✓ | ✓ |
+| Invoice Generation | ✓ | ✓ |
+| Email Notifications | ✓ | ✓ |
+| Priority Support | - | ✓ |
+
 ## What's Been Implemented (January 2026)
 - [x] User registration with 6-month free trial
 - [x] User login with JWT authentication
-- [x] Dashboard with stats and charts
-- [x] Room management CRUD
-- [x] Booking management CRUD
+- [x] **Multi-property support**
+  - [x] Property CRUD operations
+  - [x] Property switcher in sidebar
+  - [x] Data isolation per property
+  - [x] Basic plan: 1 property limit
+  - [x] Pro plan: unlimited properties
+  - [x] Upgrade prompts for Basic users
+- [x] Dashboard with stats (filtered by active property)
+- [x] Room management CRUD (per property)
+- [x] Booking management CRUD (per property)
 - [x] Calendar view with booking overlay
 - [x] Rate management (base, seasonal, weekend, special)
 - [x] Invoice creation with line items
 - [x] Invoice PDF generation and download
 - [x] GST toggle (on/off) with custom rate
-- [x] GSTIN field for B2B invoices
-- [x] Guest management (auto-created from bookings)
+- [x] GSTIN field for B2B invoices (property-level)
+- [x] Guest management (per property)
 - [x] OTA connections interface (SIMULATED)
-- [x] Subscription plans with Razorpay checkout (Basic ₹4,999/year, Professional ₹8,999/year)
+- [x] Subscription plans with Razorpay checkout
+- [x] Email notifications for bookings
 - [x] "Booksetu" branding throughout app
-- [x] Email notifications for new bookings (to owner and guest) - requires Resend API key
 
 ## Test Results (January 2, 2026)
-- Backend: 100% (36/36 tests passed)
+- Backend: 100% (51/51 tests passed)
 - Frontend: 100% (all pages load, all features working)
 
 ## Pending Configuration
@@ -67,6 +87,7 @@ Create a property management application called "Booksetu" for property owners w
    - `RESEND_API_KEY`
    - Get from: https://resend.com → Dashboard → API Keys
 
+## Backlog
 ### P1 - High Priority
 - Add custom logo for Booksetu
 - Real OTA API integrations (requires partner access)
@@ -75,23 +96,27 @@ Create a property management application called "Booksetu" for property owners w
 - Reporting and analytics export
 - Guest communication history
 - Cleaning/maintenance scheduling
-- Multi-property support
 
 ## Mocked/Simulated Features
-- OTA integrations (Airbnb, Booking.com, etc.) - sync is simulated, no real API connections
+- OTA integrations (Airbnb, Booking.com, etc.) - sync is simulated
 - Razorpay payments - code ready, awaiting API keys
 - Email notifications - code ready, awaiting Resend API key
 
 ## Key Files
-- `/app/backend/server.py` - All backend API logic (includes email helpers)
+- `/app/backend/server.py` - All backend API logic
+- `/app/frontend/src/pages/Properties.jsx` - Property management
 - `/app/frontend/src/pages/Subscription.jsx` - Razorpay checkout
 - `/app/frontend/src/pages/Invoices.jsx` - Invoice creation with GSTIN
-- `/app/frontend/src/pages/Dashboard.jsx` - Dashboard with email status banner
-- `/app/tests/test_booksetu_api.py` - Backend test suite
+- `/app/frontend/src/components/Layout.jsx` - Property switcher
+- `/app/tests/test_properties_api.py` - Property tests
+- `/app/tests/test_booksetu_api.py` - Main test suite
 
-## Email Notifications
-When a booking is created, two emails are sent:
-1. **To Guest**: Booking confirmation with property name, room details, dates, and amount
-2. **To Owner**: New booking notification with guest info, room details, and special requests
-
-Both emails use professional HTML templates with Booksetu branding.
+## Database Schema
+- `users`: {id, email, password, name, active_property_id, subscription_plan}
+- `properties`: {id, user_id, name, address, gstin, check_in_time, check_out_time, is_default}
+- `rooms`: {id, user_id, property_id, name, room_type, base_rate, max_guests}
+- `bookings`: {id, user_id, property_id, room_id, guest_name, check_in, check_out, total_amount}
+- `invoices`: {id, user_id, property_id, items, gst_rate, gstin, status}
+- `guests`: {id, user_id, property_id, name, email, phone, total_bookings}
+- `rates`: {id, user_id, property_id, name, rate_type, multiplier}
+- `ota_connections`: {id, user_id, property_id, platform, status}
