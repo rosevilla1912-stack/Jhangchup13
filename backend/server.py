@@ -142,8 +142,9 @@ class OTAConnectionCreate(BaseModel):
 class InvoiceCreate(BaseModel):
     booking_id: str
     items: List[Dict[str, Any]]
-    tax_rate: float = 0.0
+    tax_rate: float = 18.0  # Default GST rate in India
     notes: Optional[str] = ""
+    include_gst: bool = True
 
 class SubscriptionCreate(BaseModel):
     plan: str
@@ -500,7 +501,9 @@ async def create_invoice(invoice_data: InvoiceCreate, user: dict = Depends(get_c
     
     # Calculate totals
     subtotal = sum(item.get("amount", 0) * item.get("quantity", 1) for item in invoice_data.items)
-    tax_amount = subtotal * (invoice_data.tax_rate / 100)
+    tax_amount = subtotal * (invoice_data.tax_rate / 100) if invoice_data.include_gst else 0
+    cgst = tax_amount / 2  # Central GST
+    sgst = tax_amount / 2  # State GST
     total = subtotal + tax_amount
     
     invoice = {
@@ -514,6 +517,9 @@ async def create_invoice(invoice_data: InvoiceCreate, user: dict = Depends(get_c
         "subtotal": subtotal,
         "tax_rate": invoice_data.tax_rate,
         "tax_amount": tax_amount,
+        "cgst": cgst,
+        "sgst": sgst,
+        "include_gst": invoice_data.include_gst,
         "total": total,
         "notes": invoice_data.notes,
         "status": "pending",
@@ -624,7 +630,9 @@ async def download_invoice_pdf(invoice_id: str, user: dict = Depends(get_current
     
     # Totals
     elements.append(Paragraph(f"<b>Subtotal:</b> ₹{invoice['subtotal']:.2f}", styles['Normal']))
-    elements.append(Paragraph(f"<b>Tax ({invoice['tax_rate']}%):</b> ₹{invoice['tax_amount']:.2f}", styles['Normal']))
+    if invoice.get('include_gst', True):
+        elements.append(Paragraph(f"<b>CGST ({invoice['tax_rate']/2}%):</b> ₹{invoice.get('cgst', invoice['tax_amount']/2):.2f}", styles['Normal']))
+        elements.append(Paragraph(f"<b>SGST ({invoice['tax_rate']/2}%):</b> ₹{invoice.get('sgst', invoice['tax_amount']/2):.2f}", styles['Normal']))
     elements.append(Paragraph(f"<b>Total:</b> ₹{invoice['total']:.2f}", styles['Heading2']))
     
     if invoice.get('notes'):
