@@ -171,6 +171,30 @@ class InvoiceCreate(BaseModel):
 class SubscriptionCreate(BaseModel):
     plan: str
 
+class PropertyCreate(BaseModel):
+    name: str
+    address: Optional[str] = ""
+    city: Optional[str] = ""
+    state: Optional[str] = ""
+    pincode: Optional[str] = ""
+    phone: Optional[str] = ""
+    email: Optional[EmailStr] = None
+    gstin: Optional[str] = ""  # Property-level GSTIN
+    check_in_time: Optional[str] = "14:00"
+    check_out_time: Optional[str] = "11:00"
+
+class PropertyUpdate(BaseModel):
+    name: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    pincode: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[EmailStr] = None
+    gstin: Optional[str] = None
+    check_in_time: Optional[str] = None
+    check_out_time: Optional[str] = None
+
 # ==================== AUTH HELPERS ====================
 
 def hash_password(password: str) -> str:
