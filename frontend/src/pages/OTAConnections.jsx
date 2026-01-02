@@ -31,7 +31,7 @@ import { MdHotel } from "react-icons/md";
 
 const platforms = [
   { id: "airbnb", name: "Airbnb", icon: FaAirbnb, color: "text-rose-500" },
-  { id: "booking", name: "Booking.com", icon: SiBookingdotcom, color: "text-blue-600" },
+  { id: "booking", name: "Booking.com", icon: MdHotel, color: "text-blue-600" },
   { id: "expedia", name: "Expedia", icon: SiExpedia, color: "text-yellow-600" },
   { id: "tripadvisor", name: "TripAdvisor", icon: SiTripadvisor, color: "text-green-600" },
 ];
