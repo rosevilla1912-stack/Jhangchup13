@@ -38,6 +38,26 @@ class TestHealthAndConfig:
         # Razorpay should NOT be configured (no API keys)
         assert data["configured"] == False
         print(f"✓ Razorpay configured: {data['configured']} (expected: False)")
+    
+    def test_email_status_endpoint(self):
+        """Test email status endpoint - should show not configured (no RESEND_API_KEY)"""
+        response = requests.get(f"{BASE_URL}/api/settings/email-status")
+        assert response.status_code == 200
+        data = response.json()
+        
+        # Verify response structure
+        assert "configured" in data
+        assert "message" in data
+        
+        # Email should NOT be configured (no RESEND_API_KEY)
+        assert data["configured"] == False
+        assert "resend" in data["message"].lower() or "api key" in data["message"].lower()
+        
+        # sender_email should be None when not configured
+        assert data.get("sender_email") is None
+        
+        print(f"✓ Email configured: {data['configured']} (expected: False)")
+        print(f"✓ Email message: {data['message']}")
 
 
 class TestUserAuth:
