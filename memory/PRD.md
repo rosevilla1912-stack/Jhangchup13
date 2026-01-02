@@ -9,6 +9,7 @@ Create a property management application called "Booksetu" for property owners w
 - Booking calendar
 - Subscription model with Razorpay after 6-month free trial
 - All prices in Indian Rupees (INR)
+- Email notifications for bookings (via Resend)
 
 ## User Personas
 1. **Property Owner** - Small hotel/vacation rental owner managing 1-50 rooms
@@ -24,12 +25,14 @@ Create a property management application called "Booksetu" for property owners w
 - OTA platform connection interface (simulated)
 - Guest management
 - Dashboard analytics
+- Email notifications for new bookings
 
 ## Architecture
 - **Frontend**: React + TailwindCSS + Shadcn/UI
 - **Backend**: FastAPI + MongoDB
 - **Payments**: Razorpay (requires API keys)
 - **Auth**: JWT with bcrypt password hashing
+- **Emails**: Resend (requires API key)
 
 ## What's Been Implemented (January 2026)
 - [x] User registration with 6-month free trial
@@ -44,22 +47,29 @@ Create a property management application called "Booksetu" for property owners w
 - [x] GST toggle (on/off) with custom rate
 - [x] GSTIN field for B2B invoices
 - [x] Guest management (auto-created from bookings)
-- [x] OTA connections interface (Airbnb, Booking.com, Expedia, TripAdvisor, MakeMyTrip, Agoda) - SIMULATED
+- [x] OTA connections interface (SIMULATED)
 - [x] Subscription plans with Razorpay checkout (Basic ₹4,999/year, Professional ₹8,999/year)
 - [x] "Booksetu" branding throughout app
+- [x] Email notifications for new bookings (to owner and guest) - requires Resend API key
 
 ## Test Results (January 2, 2026)
 - Backend: 100% (36/36 tests passed)
 - Frontend: 100% (all pages load, all features working)
 
-## Pending Items
-### P0 - Blocked
-- Razorpay payment processing (requires user to provide RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET)
+## Pending Configuration
+### P0 - Requires User Action
+1. **Razorpay API Keys** - Payment processing ready but needs:
+   - `RAZORPAY_KEY_ID`
+   - `RAZORPAY_KEY_SECRET`
+   - Get from: https://dashboard.razorpay.com → Settings → API Keys
+
+2. **Resend API Key** - Email notifications ready but needs:
+   - `RESEND_API_KEY`
+   - Get from: https://resend.com → Dashboard → API Keys
 
 ### P1 - High Priority
 - Add custom logo for Booksetu
 - Real OTA API integrations (requires partner access)
-- Email notifications for bookings
 
 ### P2 - Medium Priority
 - Reporting and analytics export
@@ -70,9 +80,18 @@ Create a property management application called "Booksetu" for property owners w
 ## Mocked/Simulated Features
 - OTA integrations (Airbnb, Booking.com, etc.) - sync is simulated, no real API connections
 - Razorpay payments - code ready, awaiting API keys
+- Email notifications - code ready, awaiting Resend API key
 
 ## Key Files
-- `/app/backend/server.py` - All backend API logic
+- `/app/backend/server.py` - All backend API logic (includes email helpers)
 - `/app/frontend/src/pages/Subscription.jsx` - Razorpay checkout
 - `/app/frontend/src/pages/Invoices.jsx` - Invoice creation with GSTIN
+- `/app/frontend/src/pages/Dashboard.jsx` - Dashboard with email status banner
 - `/app/tests/test_booksetu_api.py` - Backend test suite
+
+## Email Notifications
+When a booking is created, two emails are sent:
+1. **To Guest**: Booking confirmation with property name, room details, dates, and amount
+2. **To Owner**: New booking notification with guest info, room details, and special requests
+
+Both emails use professional HTML templates with Booksetu branding.
