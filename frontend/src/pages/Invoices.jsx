@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
-import { getInvoices, getBookings, createInvoice, updateInvoiceStatus, downloadInvoicePDF } from "../lib/api";
+import { getInvoices, getBookings, createInvoice, updateInvoiceStatus, downloadInvoicePDF, getProperties } from "../lib/api";
+import { sendInvoiceWhatsApp } from "../lib/whatsapp";
+import { useAuth } from "../contexts/AuthContext";
 import { toast } from "sonner";
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -30,14 +32,22 @@ import {
   TableHeader,
   TableRow,
 } from "../components/ui/table";
-import { Plus, FileText, Download, Trash2 } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../components/ui/tooltip";
+import { Plus, FileText, Download, Trash2, MessageCircle } from "lucide-react";
 
 const Invoices = () => {
   const [invoices, setInvoices] = useState([]);
   const [bookings, setBookings] = useState([]);
+  const [activeProperty, setActiveProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState("all");
+  const { activePropertyId } = useAuth();
   const [formData, setFormData] = useState({
     booking_id: "",
     items: [{ description: "Room Accommodation", quantity: 1, amount: 0 }],
@@ -51,13 +61,15 @@ const Invoices = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [activePropertyId]);
 
   const fetchData = async () => {
     try {
-      const [invoicesRes, bookingsRes] = await Promise.all([
+      const [invoicesRes, bookingsRes, propertiesRes] = await Promise.all([
         getInvoices(),
-        getBookings()
+        getBookings(),
+        getProperties()
+      ]);
       ]);
       setInvoices(invoicesRes.data);
       setBookings(bookingsRes.data);
