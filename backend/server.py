@@ -601,8 +601,8 @@ async def download_invoice_pdf(invoice_id: str, user: dict = Depends(get_current
         table_data.append([
             item.get('description', ''),
             str(item.get('quantity', 1)),
-            f"${item.get('amount', 0):.2f}",
-            f"${amount:.2f}"
+            f"₹{item.get('amount', 0):.2f}",
+            f"₹{amount:.2f}"
         ])
     
     table = Table(table_data, colWidths=[250, 70, 80, 80])
@@ -624,9 +624,9 @@ async def download_invoice_pdf(invoice_id: str, user: dict = Depends(get_current
     elements.append(Spacer(1, 20))
     
     # Totals
-    elements.append(Paragraph(f"<b>Subtotal:</b> ${invoice['subtotal']:.2f}", styles['Normal']))
-    elements.append(Paragraph(f"<b>Tax ({invoice['tax_rate']}%):</b> ${invoice['tax_amount']:.2f}", styles['Normal']))
-    elements.append(Paragraph(f"<b>Total:</b> ${invoice['total']:.2f}", styles['Heading2']))
+    elements.append(Paragraph(f"<b>Subtotal:</b> ₹{invoice['subtotal']:.2f}", styles['Normal']))
+    elements.append(Paragraph(f"<b>Tax ({invoice['tax_rate']}%):</b> ₹{invoice['tax_amount']:.2f}", styles['Normal']))
+    elements.append(Paragraph(f"<b>Total:</b> ₹{invoice['total']:.2f}", styles['Heading2']))
     
     if invoice.get('notes'):
         elements.append(Spacer(1, 20))
