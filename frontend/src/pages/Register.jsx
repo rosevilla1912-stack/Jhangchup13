@@ -52,9 +52,7 @@ const Register = () => {
       <div className="hidden lg:flex lg:w-1/2 items-center justify-center p-12 bg-primary/5">
         <div className="max-w-md">
           <div className="flex items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center">
-              <Building2 className="h-6 w-6 text-primary-foreground" />
-            </div>
+            <img src="/logo.png" alt="Booksetu" className="w-12 h-12 rounded-xl object-cover" />
             <div>
               <h1 className="text-2xl font-bold">Booksetu</h1>
               <p className="text-sm text-muted-foreground">Property Management</p>
