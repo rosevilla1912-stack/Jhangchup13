@@ -360,6 +360,42 @@ const Invoices = () => {
                   />
                 </div>
 
+                {/* B2B Invoice - GSTIN Section */}
+                <div className="border-t pt-4 mt-4">
+                  <h4 className="font-medium mb-3">Business Details (for B2B Invoice)</h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="gstin">GSTIN</Label>
+                      <Input
+                        id="gstin"
+                        value={formData.gstin}
+                        onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
+                        placeholder="22AAAAA0000A1Z5"
+                        maxLength={15}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="business_name">Business Name</Label>
+                      <Input
+                        id="business_name"
+                        value={formData.business_name}
+                        onChange={(e) => setFormData({ ...formData, business_name: e.target.value })}
+                        placeholder="Company Pvt Ltd"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2 mt-3">
+                    <Label htmlFor="business_address">Business Address</Label>
+                    <Textarea
+                      id="business_address"
+                      value={formData.business_address}
+                      onChange={(e) => setFormData({ ...formData, business_address: e.target.value })}
+                      placeholder="123, Business Park, City - 400001"
+                      rows={2}
+                    />
+                  </div>
+                </div>
+
                 <div className="flex justify-end gap-3 pt-4">
                   <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                     Cancel
