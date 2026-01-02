@@ -76,20 +76,43 @@ const Bookings = () => {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [activePropertyId]);
 
   const fetchData = async () => {
     try {
-      const [bookingsRes, roomsRes] = await Promise.all([
+      const [bookingsRes, roomsRes, propertiesRes] = await Promise.all([
         getBookings(),
-        getRooms()
+        getRooms(),
+        getProperties()
       ]);
       setBookings(bookingsRes.data);
       setRooms(roomsRes.data);
+      
+      // Get active property info
+      const activeProp = propertiesRes.data.properties?.find(p => p.id === activePropertyId);
+      setActiveProperty(activeProp);
     } catch (error) {
       toast.error("Failed to load data");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSendWhatsApp = (booking) => {
+    if (!booking.guest_phone) {
+      toast.error("Guest phone number is required for WhatsApp");
+      return;
+    }
+    
+    const roomName = getRoomName(booking.room_id);
+    const propertyName = activeProperty?.name || "Your Property";
+    
+    const result = sendBookingWhatsApp(booking, roomName, propertyName, booking.guest_phone);
+    
+    if (result.success) {
+      toast.success("Opening WhatsApp...");
+    } else {
+      toast.error(result.error || "Failed to open WhatsApp");
     }
   };
 
