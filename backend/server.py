@@ -702,13 +702,22 @@ async def set_active_property(property_id: str, user: dict = Depends(get_current
 # ==================== ROOMS ROUTES ====================
 
 @api_router.post("/rooms")
-async def create_room(room_data: RoomCreate, user: dict = Depends(get_current_user)):
+async def create_room(room_data: RoomCreate, property_id: Optional[str] = None, user: dict = Depends(get_current_user)):
+    # Use provided property_id or user's active property
+    active_property = property_id or user.get("active_property_id")
+    if not active_property:
+        active_property = await get_active_property_id(user)
+    
+    if not active_property:
+        raise HTTPException(status_code=400, detail="No property found. Please create a property first.")
+    
     room_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     
     room = {
         "id": room_id,
         "user_id": user["id"],
+        "property_id": active_property,
         **room_data.model_dump(),
         "created_at": now,
         "updated_at": now
@@ -719,8 +728,15 @@ async def create_room(room_data: RoomCreate, user: dict = Depends(get_current_us
     return room
 
 @api_router.get("/rooms")
-async def get_rooms(user: dict = Depends(get_current_user)):
-    rooms = await db.rooms.find({"user_id": user["id"]}, {"_id": 0}).to_list(1000)
+async def get_rooms(property_id: Optional[str] = None, user: dict = Depends(get_current_user)):
+    # Filter by property if specified, otherwise use active property
+    active_property = property_id or user.get("active_property_id")
+    
+    query = {"user_id": user["id"]}
+    if active_property:
+        query["property_id"] = active_property
+    
+    rooms = await db.rooms.find(query, {"_id": 0}).to_list(1000)
     return rooms
 
 @api_router.get("/rooms/{room_id}")
