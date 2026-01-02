@@ -261,7 +261,7 @@ async def create_room(room_data: RoomCreate, user: dict = Depends(get_current_us
     }
     
     await db.rooms.insert_one(room)
-    del room["_id"] if "_id" in room else None
+    room.pop("_id", None)
     return room
 
 @api_router.get("/rooms")
