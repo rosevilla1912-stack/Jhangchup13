@@ -92,6 +92,7 @@ const Subscription = () => {
     basic: [
       "Up to 10 rooms",
       "Booking calendar",
+      "OTA integrations",
       "Basic reporting",
       "Email support",
       "Invoice generation"
@@ -99,10 +100,10 @@ const Subscription = () => {
     professional: [
       "Up to 50 rooms",
       "All Basic features",
-      "OTA integrations",
       "Advanced analytics",
       "Priority support",
-      "GST compliant invoices"
+      "GST compliant invoices",
+      "Custom rate management"
     ]
   };
 

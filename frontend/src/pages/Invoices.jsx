@@ -7,6 +7,7 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Textarea } from "../components/ui/textarea";
 import { Badge } from "../components/ui/badge";
+import { Switch } from "../components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -159,7 +160,10 @@ const Invoices = () => {
 
   const calculateTotal = () => {
     const subtotal = calculateSubtotal();
-    return subtotal + (subtotal * formData.tax_rate / 100);
+    if (formData.include_gst) {
+      return subtotal + (subtotal * formData.tax_rate / 100);
+    }
+    return subtotal;
   };
 
   const getStatusColor = (status) => {
@@ -300,25 +304,42 @@ const Invoices = () => {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="tax_rate">GST Rate (%)</Label>
-                    <Input
-                      id="tax_rate"
-                      type="number"
-                      min="0"
-                      max="100"
-                      step="0.1"
-                      value={formData.tax_rate}
-                      onChange={(e) => setFormData({ ...formData, tax_rate: parseFloat(e.target.value) })}
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      CGST: {formData.tax_rate/2}% + SGST: {formData.tax_rate/2}%
-                    </p>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="include_gst">Include GST</Label>
+                      <Switch
+                        id="include_gst"
+                        checked={formData.include_gst}
+                        onCheckedChange={(checked) => setFormData({ ...formData, include_gst: checked })}
+                      />
+                    </div>
+                    {formData.include_gst && (
+                      <div className="space-y-2">
+                        <Label htmlFor="tax_rate">GST Rate (%)</Label>
+                        <Input
+                          id="tax_rate"
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.1"
+                          value={formData.tax_rate}
+                          onChange={(e) => setFormData({ ...formData, tax_rate: parseFloat(e.target.value) })}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          CGST: {formData.tax_rate/2}% + SGST: {formData.tax_rate/2}%
+                        </p>
+                      </div>
+                    )}
                   </div>
                   <div className="space-y-2">
-                    <Label>Total (incl. GST)</Label>
+                    <Label>Total {formData.include_gst ? "(incl. GST)" : ""}</Label>
                     <div className="h-10 flex items-center px-3 bg-muted rounded-md font-bold">
                       ₹{calculateTotal().toFixed(2)}
                     </div>
+                    {formData.include_gst && (
+                      <p className="text-xs text-muted-foreground">
+                        Subtotal: ₹{calculateSubtotal().toFixed(2)}
+                      </p>
+                    )}
                   </div>
                 </div>
 

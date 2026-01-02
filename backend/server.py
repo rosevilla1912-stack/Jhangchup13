@@ -41,6 +41,9 @@ SUBSCRIPTION_PLANS = {
     "professional": {"name": "Professional", "price": 8999.00, "rooms_limit": 50, "currency": "inr", "period": "year"},
 }
 
+# Default GST rate (can be customized by admin)
+DEFAULT_GST_RATE = 18.0
+
 FREE_TRIAL_DAYS = 180  # 6 months
 
 app = FastAPI()
