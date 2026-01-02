@@ -227,6 +227,46 @@ async def get_current_user(authorization: str = Header(None)):
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid token")
 
+async def get_user_property_limit(user: dict) -> int:
+    """Get the property limit based on user's subscription plan"""
+    plan = user.get("subscription_plan")
+    status = user.get("subscription_status", "trial")
+    
+    # Trial users get Basic plan limits
+    if status == "trial" or not plan:
+        return SUBSCRIPTION_PLANS["basic"]["properties_limit"]
+    
+    return SUBSCRIPTION_PLANS.get(plan, SUBSCRIPTION_PLANS["basic"])["properties_limit"]
+
+async def check_property_limit(user: dict) -> bool:
+    """Check if user can create more properties"""
+    limit = await get_user_property_limit(user)
+    if limit == -1:  # Unlimited
+        return True
+    
+    current_count = await db.properties.count_documents({"user_id": user["id"]})
+    return current_count < limit
+
+async def get_active_property_id(user: dict, property_id: Optional[str] = None) -> str:
+    """Get the active property ID for a user, or their default property"""
+    if property_id:
+        # Verify user owns this property
+        prop = await db.properties.find_one({"id": property_id, "user_id": user["id"]})
+        if prop:
+            return property_id
+    
+    # Get user's default/first property
+    prop = await db.properties.find_one({"user_id": user["id"], "is_default": True}, {"_id": 0})
+    if prop:
+        return prop["id"]
+    
+    # Fallback to first property
+    prop = await db.properties.find_one({"user_id": user["id"]}, {"_id": 0})
+    if prop:
+        return prop["id"]
+    
+    return None
+
 # ==================== EMAIL HELPERS ====================
 
 async def send_email_async(to_email: str, subject: str, html_content: str):
