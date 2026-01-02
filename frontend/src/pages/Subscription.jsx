@@ -1,12 +1,15 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
-import { getSubscriptionPlans, getSubscriptionStatus, createCheckoutSession, getCheckoutStatus } from "../lib/api";
+import { getSubscriptionPlans, getSubscriptionStatus, createCheckoutSession } from "../lib/api";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
-import { Check, CreditCard, Clock, Zap, Building2 } from "lucide-react";
+import { Check, CreditCard, Clock, Zap, Building2, AlertCircle } from "lucide-react";
+import axios from "axios";
+
+const API_URL = process.env.REACT_APP_BACKEND_URL;
 
 const Subscription = () => {
   const [searchParams] = useSearchParams();
@@ -14,18 +17,12 @@ const Subscription = () => {
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [processingPlan, setProcessingPlan] = useState(null);
-  const [checkingPayment, setCheckingPayment] = useState(false);
+  const [razorpayConfigured, setRazorpayConfigured] = useState(false);
 
   useEffect(() => {
     fetchData();
+    checkRazorpayStatus();
   }, []);
-
-  useEffect(() => {
-    const sessionId = searchParams.get("session_id");
-    if (sessionId) {
-      pollPaymentStatus(sessionId);
-    }
-  }, [searchParams]);
 
   const fetchData = async () => {
     try {
@@ -42,48 +39,99 @@ const Subscription = () => {
     }
   };
 
-  const pollPaymentStatus = async (sessionId, attempts = 0) => {
-    const maxAttempts = 5;
-    setCheckingPayment(true);
-
-    if (attempts >= maxAttempts) {
-      setCheckingPayment(false);
-      toast.info("Payment status check timed out. Please refresh the page.");
-      return;
-    }
-
+  const checkRazorpayStatus = async () => {
     try {
-      const response = await getCheckoutStatus(sessionId);
-      
-      if (response.data.payment_status === "paid") {
-        toast.success("Payment successful! Your subscription is now active.");
-        fetchData();
-        setCheckingPayment(false);
-        // Clear URL params
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return;
-      } else if (response.data.status === "expired") {
-        toast.error("Payment session expired. Please try again.");
-        setCheckingPayment(false);
-        window.history.replaceState({}, document.title, window.location.pathname);
-        return;
-      }
-
-      // Continue polling
-      setTimeout(() => pollPaymentStatus(sessionId, attempts + 1), 2000);
+      const token = localStorage.getItem("token");
+      const response = await axios.get(`${API_URL}/api/subscription/razorpay-status`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setRazorpayConfigured(response.data.configured);
     } catch (error) {
-      setCheckingPayment(false);
-      toast.error("Error checking payment status");
+      console.error("Failed to check Razorpay status");
     }
   };
 
+  const loadRazorpayScript = () => {
+    return new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement("script");
+      script.src = "https://checkout.razorpay.com/v1/checkout.js";
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
   const handleSubscribe = async (plan) => {
+    if (!razorpayConfigured) {
+      toast.error("Payment gateway not configured. Please contact support.");
+      return;
+    }
+
     setProcessingPlan(plan);
+    
     try {
+      const scriptLoaded = await loadRazorpayScript();
+      if (!scriptLoaded) {
+        toast.error("Failed to load payment gateway");
+        setProcessingPlan(null);
+        return;
+      }
+
       const response = await createCheckoutSession(plan);
-      window.location.href = response.data.url;
+      const orderData = response.data;
+
+      const options = {
+        key: orderData.key_id,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "RentGenius",
+        description: `${orderData.plan_name} Plan - Yearly Subscription`,
+        order_id: orderData.order_id,
+        handler: async function (response) {
+          try {
+            const token = localStorage.getItem("token");
+            await axios.post(
+              `${API_URL}/api/subscription/verify-payment`,
+              {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+              },
+              { headers: { Authorization: `Bearer ${token}` } }
+            );
+            toast.success("Payment successful! Your subscription is now active.");
+            fetchData();
+          } catch (error) {
+            toast.error("Payment verification failed. Please contact support.");
+          }
+          setProcessingPlan(null);
+        },
+        prefill: {
+          name: orderData.user_name,
+          email: orderData.user_email,
+        },
+        theme: {
+          color: "#2d5a3d",
+        },
+        modal: {
+          ondismiss: function () {
+            setProcessingPlan(null);
+          },
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+      razorpay.on("payment.failed", function (response) {
+        toast.error(`Payment failed: ${response.error.description}`);
+        setProcessingPlan(null);
+      });
+      razorpay.open();
     } catch (error) {
-      toast.error("Failed to create checkout session");
+      toast.error(error.response?.data?.detail || "Failed to create order");
       setProcessingPlan(null);
     }
   };
@@ -125,12 +173,17 @@ const Subscription = () => {
         </p>
       </div>
 
-      {/* Payment Processing Banner */}
-      {checkingPayment && (
-        <Card className="bg-primary/5 border-primary/20">
+      {/* Razorpay Not Configured Banner */}
+      {!razorpayConfigured && (
+        <Card className="bg-yellow-50 border-yellow-200">
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="animate-spin rounded-full h-5 w-5 border-2 border-primary border-t-transparent"></div>
-            <p>Verifying your payment...</p>
+            <AlertCircle className="h-5 w-5 text-yellow-600" />
+            <div>
+              <p className="font-medium text-yellow-800">Payment Gateway Not Configured</p>
+              <p className="text-sm text-yellow-700">
+                Razorpay API keys are required to process payments. Please add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to the environment.
+              </p>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -195,7 +248,7 @@ const Subscription = () => {
       {/* Pricing Plans */}
       <div>
         <h2 className="text-2xl font-bold mb-6">Choose Your Plan</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {Object.entries(plans).map(([key, plan], index) => (
             <Card 
               key={key} 
@@ -236,7 +289,7 @@ const Subscription = () => {
                     key === "professional" ? "" : "bg-secondary text-secondary-foreground hover:bg-secondary/80"
                   }`}
                   onClick={() => handleSubscribe(key)}
-                  disabled={processingPlan === key || status?.plan === key}
+                  disabled={processingPlan === key || status?.plan === key || !razorpayConfigured}
                   data-testid={`subscribe-${key}-btn`}
                 >
                   {processingPlan === key ? (
@@ -247,7 +300,7 @@ const Subscription = () => {
                   ) : status?.plan === key ? (
                     "Current Plan"
                   ) : (
-                    "Subscribe"
+                    "Subscribe with UPI/Card"
                   )}
                 </Button>
               </CardContent>
@@ -255,6 +308,21 @@ const Subscription = () => {
           ))}
         </div>
       </div>
+
+      {/* Payment Methods Info */}
+      <Card className="bg-muted/30">
+        <CardContent className="p-4">
+          <div className="flex items-center gap-3">
+            <CreditCard className="h-5 w-5 text-muted-foreground" />
+            <div>
+              <p className="font-medium">Secure Payments via Razorpay</p>
+              <p className="text-sm text-muted-foreground">
+                We accept UPI, Credit/Debit Cards, Net Banking, and Wallets
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* FAQ */}
       <Card>
@@ -279,6 +347,12 @@ const Subscription = () => {
             <h4 className="font-semibold mb-1">Is there a contract?</h4>
             <p className="text-sm text-muted-foreground">
               No contracts. Cancel anytime with no cancellation fees.
+            </p>
+          </div>
+          <div>
+            <h4 className="font-semibold mb-1">What payment methods are accepted?</h4>
+            <p className="text-sm text-muted-foreground">
+              We accept UPI (Google Pay, PhonePe, Paytm), Credit/Debit Cards, Net Banking, and popular wallets via Razorpay.
             </p>
           </div>
         </CardContent>
