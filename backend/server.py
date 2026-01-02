@@ -1393,43 +1393,52 @@ async def get_email_status():
 # ==================== DASHBOARD STATS ====================
 
 @api_router.get("/dashboard/stats")
-async def get_dashboard_stats(user: dict = Depends(get_current_user)):
+async def get_dashboard_stats(property_id: Optional[str] = None, user: dict = Depends(get_current_user)):
+    active_property = property_id or user.get("active_property_id")
+    
+    # Build query filter
+    base_query = {"user_id": user["id"]}
+    if active_property:
+        base_query["property_id"] = active_property
+    
     # Get counts
-    rooms_count = await db.rooms.count_documents({"user_id": user["id"]})
-    bookings_count = await db.bookings.count_documents({"user_id": user["id"]})
-    guests_count = await db.guests.count_documents({"user_id": user["id"]})
+    rooms_count = await db.rooms.count_documents(base_query)
+    bookings_count = await db.bookings.count_documents(base_query)
+    guests_count = await db.guests.count_documents(base_query)
     
     # Get revenue this month
     first_day = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    monthly_bookings = await db.bookings.find({
-        "user_id": user["id"],
-        "created_at": {"$gte": first_day.isoformat()}
-    }, {"_id": 0, "total_amount": 1}).to_list(1000)
+    monthly_query = {**base_query, "created_at": {"$gte": first_day.isoformat()}}
+    monthly_bookings = await db.bookings.find(monthly_query, {"_id": 0, "total_amount": 1}).to_list(1000)
     monthly_revenue = sum(b.get("total_amount", 0) for b in monthly_bookings)
     
     # Get upcoming bookings
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    upcoming_bookings = await db.bookings.find({
-        "user_id": user["id"],
+    upcoming_query = {
+        **base_query,
         "check_in": {"$gte": today},
         "status": {"$in": ["confirmed", "pending"]}
-    }, {"_id": 0}).sort("check_in", 1).to_list(5)
+    }
+    upcoming_bookings = await db.bookings.find(upcoming_query, {"_id": 0}).sort("check_in", 1).to_list(5)
     
     # Get recent activity
-    recent_bookings = await db.bookings.find(
-        {"user_id": user["id"]},
-        {"_id": 0}
-    ).sort("created_at", -1).to_list(10)
+    recent_bookings = await db.bookings.find(base_query, {"_id": 0}).sort("created_at", -1).to_list(10)
     
     # Get occupancy rate
     total_rooms = rooms_count or 1
-    today_bookings = await db.bookings.count_documents({
-        "user_id": user["id"],
+    today_query = {
+        **base_query,
         "check_in": {"$lte": today},
         "check_out": {"$gte": today},
         "status": "confirmed"
-    })
+    }
+    today_bookings = await db.bookings.count_documents(today_query)
     occupancy_rate = (today_bookings / total_rooms) * 100 if total_rooms > 0 else 0
+    
+    # Get active property info
+    active_property_info = None
+    if active_property:
+        active_property_info = await db.properties.find_one({"id": active_property}, {"_id": 0, "id": 1, "name": 1})
     
     return {
         "rooms_count": rooms_count,
@@ -1438,7 +1447,8 @@ async def get_dashboard_stats(user: dict = Depends(get_current_user)):
         "monthly_revenue": monthly_revenue,
         "occupancy_rate": round(occupancy_rate, 1),
         "upcoming_bookings": upcoming_bookings,
-        "recent_activity": recent_bookings
+        "recent_activity": recent_bookings,
+        "active_property": active_property_info
     }
 
 # ==================== CALENDAR DATA ====================
@@ -1447,16 +1457,22 @@ async def get_dashboard_stats(user: dict = Depends(get_current_user)):
 async def get_calendar_bookings(
     start: str,
     end: str,
+    property_id: Optional[str] = None,
     user: dict = Depends(get_current_user)
 ):
-    bookings = await db.bookings.find({
-        "user_id": user["id"],
-        "$or": [
-            {"check_in": {"$gte": start, "$lte": end}},
-            {"check_out": {"$gte": start, "$lte": end}},
-            {"$and": [{"check_in": {"$lte": start}}, {"check_out": {"$gte": end}}]}
-        ]
-    }, {"_id": 0}).to_list(1000)
+    active_property = property_id or user.get("active_property_id")
+    
+    query = {"user_id": user["id"]}
+    if active_property:
+        query["property_id"] = active_property
+    
+    query["$or"] = [
+        {"check_in": {"$gte": start, "$lte": end}},
+        {"check_out": {"$gte": start, "$lte": end}},
+        {"$and": [{"check_in": {"$lte": start}}, {"check_out": {"$gte": end}}]}
+    ]
+    
+    bookings = await db.bookings.find(query, {"_id": 0}).to_list(1000)
     
     # Get room names
     room_ids = list(set(b["room_id"] for b in bookings))
