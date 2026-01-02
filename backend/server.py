@@ -501,6 +501,64 @@ async def login(credentials: UserLogin):
     if not user or not verify_password(credentials.password, user["password"]):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     
+    # Migrate existing users: create default property if none exists
+    if not user.get("active_property_id"):
+        property_id = str(uuid.uuid4())
+        now = datetime.now(timezone.utc).isoformat()
+        property_name = user.get("property_name", f"{user['name']}'s Property")
+        
+        default_property = {
+            "id": property_id,
+            "user_id": user["id"],
+            "name": property_name,
+            "address": "",
+            "city": "",
+            "state": "",
+            "pincode": "",
+            "phone": "",
+            "email": user["email"],
+            "gstin": "",
+            "check_in_time": "14:00",
+            "check_out_time": "11:00",
+            "is_default": True,
+            "created_at": now,
+            "updated_at": now
+        }
+        
+        await db.properties.insert_one(default_property)
+        await db.users.update_one(
+            {"id": user["id"]},
+            {"$set": {"active_property_id": property_id}}
+        )
+        
+        # Update existing rooms, bookings, etc. to link to this property
+        await db.rooms.update_many(
+            {"user_id": user["id"], "property_id": {"$exists": False}},
+            {"$set": {"property_id": property_id}}
+        )
+        await db.bookings.update_many(
+            {"user_id": user["id"], "property_id": {"$exists": False}},
+            {"$set": {"property_id": property_id}}
+        )
+        await db.guests.update_many(
+            {"user_id": user["id"], "property_id": {"$exists": False}},
+            {"$set": {"property_id": property_id}}
+        )
+        await db.invoices.update_many(
+            {"user_id": user["id"], "property_id": {"$exists": False}},
+            {"$set": {"property_id": property_id}}
+        )
+        await db.rates.update_many(
+            {"user_id": user["id"], "property_id": {"$exists": False}},
+            {"$set": {"property_id": property_id}}
+        )
+        await db.ota_connections.update_many(
+            {"user_id": user["id"], "property_id": {"$exists": False}},
+            {"$set": {"property_id": property_id}}
+        )
+        
+        user["active_property_id"] = property_id
+    
     token = create_token(user["id"], user["email"])
     
     return {
@@ -510,6 +568,7 @@ async def login(credentials: UserLogin):
             "email": user["email"],
             "name": user["name"],
             "property_name": user.get("property_name"),
+            "active_property_id": user.get("active_property_id"),
             "subscription_status": user.get("subscription_status", "trial"),
             "trial_ends_at": user.get("trial_ends_at"),
             "subscription_plan": user.get("subscription_plan")
