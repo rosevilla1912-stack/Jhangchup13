@@ -88,7 +88,7 @@ const Subscription = () => {
         key: orderData.key_id,
         amount: orderData.amount,
         currency: orderData.currency,
-        name: "RentGenius",
+        name: "Booksetu",
         description: `${orderData.plan_name} Plan - Yearly Subscription`,
         order_id: orderData.order_id,
         handler: async function (response) {
@@ -225,7 +225,7 @@ const Subscription = () => {
               <Progress value={((180 - status.days_remaining) / 180) * 100} className="h-2" />
               <p className="text-sm text-muted-foreground">
                 Your free trial ends on {new Date(status.trial_ends_at).toLocaleDateString()}. 
-                Subscribe to continue using RentGenius after your trial.
+                Subscribe to continue using Booksetu after your trial.
               </p>
             </div>
           ) : (
@@ -339,7 +339,7 @@ const Subscription = () => {
           <div>
             <h4 className="font-semibold mb-1">What happens after my free trial?</h4>
             <p className="text-sm text-muted-foreground">
-              After your 6-month free trial, you'll need to subscribe to continue using RentGenius. 
+              After your 6-month free trial, you'll need to subscribe to continue using Booksetu. 
               Your data will be preserved.
             </p>
           </div>

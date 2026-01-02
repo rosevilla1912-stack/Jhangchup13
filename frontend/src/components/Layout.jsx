@@ -70,7 +70,7 @@ const Layout = ({ children }) => {
             </Button>
             <div className="flex items-center gap-2">
               <Building2 className="h-6 w-6 text-primary" />
-              <span className="font-semibold text-lg font-heading">RentGenius</span>
+              <span className="font-semibold text-lg font-heading">Booksetu</span>
             </div>
           </div>
           <DropdownMenu>
@@ -124,7 +124,7 @@ const Layout = ({ children }) => {
                   <Building2 className="h-5 w-5 text-primary-foreground" />
                 </div>
                 <div>
-                  <h1 className="font-bold text-lg">RentGenius</h1>
+                  <h1 className="font-bold text-lg">Booksetu</h1>
                   <p className="text-xs text-muted-foreground">Property Management</p>
                 </div>
               </div>

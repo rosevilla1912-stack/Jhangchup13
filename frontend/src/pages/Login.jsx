@@ -40,7 +40,7 @@ const Login = () => {
             <Building2 className="h-6 w-6 text-primary-foreground" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">RentGenius</h1>
+            <h1 className="text-2xl font-bold">Booksetu</h1>
             <p className="text-sm text-muted-foreground">Property Management</p>
           </div>
         </div>
