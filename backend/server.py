@@ -35,11 +35,11 @@ JWT_EXPIRATION_HOURS = 24
 # Stripe Configuration
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
 
-# Subscription Plans
+# Subscription Plans (in INR)
 SUBSCRIPTION_PLANS = {
-    "basic": {"name": "Basic", "price": 29.00, "rooms_limit": 10},
-    "professional": {"name": "Professional", "price": 79.00, "rooms_limit": 50},
-    "enterprise": {"name": "Enterprise", "price": 199.00, "rooms_limit": -1}  # unlimited
+    "basic": {"name": "Basic", "price": 2499.00, "rooms_limit": 10, "currency": "inr"},
+    "professional": {"name": "Professional", "price": 6499.00, "rooms_limit": 50, "currency": "inr"},
+    "enterprise": {"name": "Enterprise", "price": 16499.00, "rooms_limit": -1, "currency": "inr"}  # unlimited
 }
 
 FREE_TRIAL_DAYS = 180  # 6 months
@@ -760,7 +760,7 @@ async def create_subscription_checkout(request: Request, subscription_data: Subs
     
     checkout_request = CheckoutSessionRequest(
         amount=plan_details["price"],
-        currency="usd",
+        currency="inr",
         success_url=success_url,
         cancel_url=cancel_url,
         metadata={
@@ -778,7 +778,7 @@ async def create_subscription_checkout(request: Request, subscription_data: Subs
         "session_id": session.session_id,
         "user_id": user["id"],
         "amount": plan_details["price"],
-        "currency": "usd",
+        "currency": "inr",
         "plan": plan,
         "payment_status": "pending",
         "created_at": datetime.now(timezone.utc).isoformat()
