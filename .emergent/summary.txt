@@ -1,0 +1,380 @@
+<analysis>**original_problem_statement:** The user wants to create a property management application called Booksetu for owners who rent rooms.
+
+**PRODUCT REQUIREMENTS:**
+- **Core Functionality:** Manage inventory, rates, and invoices.
+- **Admin Controls:**
+    - Admins can add/remove rooms and their details.
+    - Admins can manage a booking calendar.
+    - GST can be toggled on/off for invoices, and the rate can be customized.
+    - A GSTIN field should be available for B2B invoices.
+- **OTA (Online Travel Agency) Integration:**
+    - Connect to OTA platforms. The initial list included Airbnb, Booking.com, Expedia, and TripAdvisor.
+    - The user later requested to add MakeMyTrip and Agoda.
+    - OTA integration should be available in the 'Basic' subscription plan.
+- **Subscription Model:**
+    - A 6-month free trial for new users.
+    - After the trial, a subscription is required.
+    - Plans were updated to:
+        - **Basic:** ₹4,999/year (up to 10 rooms)
+        - **Professional:** ₹8,999/year (up to 50 rooms)
+- **Payments:**
+    - The initial choice was Stripe, but the user requested to switch to Razorpay to support UPI payments for the Indian market.
+    - Subscriptions should be handled via Razorpay.
+- **Currency:** All financial transactions and displays must be in Indian Rupees (₹).
+- **Invoicing:** Generate PDF invoices for bookings.
+
+**User's preferred language**: English
+
+**what currently exists?**
+A full-stack Property Management System named Booksetu has been built using a FastAPI backend, React frontend, and MongoDB database.
+
+The application includes:
+- JWT-based user authentication (register/login).
+- A 6-month free trial for new users.
+- Full CRUD functionality for managing rooms, guests, rates, and bookings.
+- A dynamic booking calendar.
+- PDF invoice generation with a flexible GST system (toggle on/off, custom rates) and a GSTIN field for business invoices.
+- Simulated integrations for OTA platforms: Airbnb, Booking.com, Expedia, TripAdvisor, MakeMyTrip, and Agoda.
+- A subscription page with yearly plans priced in INR (₹).
+- The payment processing has been migrated from Stripe to Razorpay, with backend logic and frontend UI updated accordingly. The system is pending API keys to be functional.
+
+**Last working item**:
+The agent was re-evaluating the application's state after a pod restart caused by a memory limit exception. Just before the restart, the agent had completed a major refactor: migrating the payment system from Stripe to Razorpay, adding a GSTIN field for invoices, installing necessary dependencies, and renaming the application to Booksetu. It had just begun verifying these changes.
+
+- Last item agent was working: Verifying the application's integrity and functionality after a system restart that occurred post-Razorpay integration.
+- Status: IN PROGRESS
+- Agent Testing Done: N (Testing was not completed for the Razorpay changes before the system restart).
+- Which testing method agent to use? both. Start with a backend health check () to confirm API services are running. Follow up with the  to perform a comprehensive end-to-end test of all features, especially registration, login, invoicing (with GSTIN), and the new subscription flow to ensure no regressions occurred after the major changes and the pod restart.
+- User Testing Done: N
+
+**All Pending/In progress Issue list**:
+- **Issue 1 (P0):** Verify Application Stability and Integrity Post-Restart. The application pod terminated due to a memory leak/limit. The agent must confirm that all recent changes (Razorpay integration, GSTIN field, Booksetu branding) are intact and that the application is stable and fully functional.
+    - Attempted fixes: None yet. This is the first step after re-initialization.
+    - Next debug checklist:
+        - Check backend logs for any startup errors: ==> /var/log/supervisor/backend.err.log <==
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Started server process [329]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [329]
+INFO:     Started server process [1132]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [1132]
+INFO:     Started server process [2227]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2227]
+INFO:     Stopping reloader process [47]
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [2291] using WatchFiles
+INFO:     Started server process [2293]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2293]
+INFO:     Started server process [2532]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2532]
+INFO:     Started server process [2571]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2571]
+INFO:     Started server process [2691]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2691]
+INFO:     Started server process [2757]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+WARNING:  WatchFiles detected changes in 'server.py'. Reloading...
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2757]
+INFO:     Started server process [2852]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2852]
+INFO:     Stopping reloader process [2291]
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [3105] using WatchFiles
+INFO:     Started server process [3107]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [48] using WatchFiles
+INFO:     Started server process [84]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [48] using WatchFiles
+INFO:     Started server process [79]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Will watch for changes in these directories: ['/app/backend']
+INFO:     Uvicorn running on http://0.0.0.0:8001 (Press CTRL+C to quit)
+INFO:     Started reloader process [48] using WatchFiles
+INFO:     Started server process [84]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+
+==> /var/log/supervisor/backend.out.log <==
+INFO:     10.64.130.167:48076 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.128.53:58932 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.161:59068 - "OPTIONS /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.165:33568 - "OPTIONS /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.128.53:58932 - "OPTIONS /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.165:33568 - "OPTIONS /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.165:33574 - "OPTIONS /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.128.6:37112 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.166:37734 - "OPTIONS /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.160:42794 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.166:37734 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.166:37744 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.167:48076 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.167:48076 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.161:53484 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.165:49440 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.167:50188 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.166:37458 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.160:51410 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.128.6:51146 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.166:58412 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.167:35746 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.128.53:51640 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.128.8:60348 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.161:57002 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.128.6:54934 - "OPTIONS /api/auth/login HTTP/1.1" 200 OK
+INFO:     10.64.128.8:46966 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     10.64.130.160:52470 - "OPTIONS /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.128.53:48444 - "OPTIONS /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.161:39666 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.167:34546 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.161:39666 - "OPTIONS /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.160:52470 - "OPTIONS /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.161:39666 - "OPTIONS /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.128.8:46966 - "OPTIONS /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.165:37886 - "OPTIONS /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.166:37450 - "OPTIONS /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.160:52470 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.167:34546 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.165:37886 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.161:39666 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.165:37886 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.167:34546 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.129.217:45492 - "OPTIONS /api/auth/login HTTP/1.1" 200 OK
+INFO:     10.64.129.217:45492 - "POST /api/auth/login HTTP/1.1" 200 OK
+INFO:     10.64.128.53:42300 - "OPTIONS /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.161:50710 - "OPTIONS /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.167:43492 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.165:43220 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.165:43220 - "OPTIONS /api/bookings HTTP/1.1" 200 OK
+INFO:     10.64.130.161:50710 - "OPTIONS /api/invoices HTTP/1.1" 200 OK
+INFO:     10.64.130.167:43492 - "OPTIONS /api/bookings HTTP/1.1" 200 OK
+INFO:     10.64.128.6:34788 - "GET /api/bookings HTTP/1.1" 200 OK
+INFO:     10.64.130.166:48506 - "OPTIONS /api/invoices HTTP/1.1" 200 OK
+INFO:     10.64.130.166:48506 - "GET /api/invoices HTTP/1.1" 200 OK
+INFO:     10.64.130.167:43492 - "GET /api/bookings HTTP/1.1" 200 OK
+INFO:     10.64.128.6:34788 - "GET /api/invoices HTTP/1.1" 200 OK
+INFO:     10.64.128.6:60676 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.167:37176 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.160:46032 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.128.8:35854 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.161:59504 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.128.6:47524 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.128.8:58050 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.165:39972 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.160:35584 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.128.8:48308 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.128.53:37110 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.167:40396 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.167:40396 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.165:56844 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.128.53:36936 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.166:46058 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.160:49732 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.128.8:46974 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.165:56860 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.166:46058 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.128.53:36944 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.130.160:49732 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.167:49476 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.161:33238 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.160:39322 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.128.8:45084 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.165:56082 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.167:35622 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.128.6:35586 - "GET /api/auth/me HTTP/1.1" 200 OK
+INFO:     10.64.130.160:47464 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.161:49068 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.130.166:44820 - "POST /api/auth/register HTTP/1.1" 200 OK
+INFO:     10.64.130.161:37648 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+INFO:     10.64.128.8:46694 - "GET /api/ota-connections HTTP/1.1" 200 OK
+INFO:     10.64.128.8:46700 - "GET /api/subscription/status HTTP/1.1" 200 OK
+INFO:     10.64.130.166:40570 - "GET /api/subscription/razorpay-status HTTP/1.1" 200 OK
+INFO:     10.64.128.8:46700 - "GET /api/subscription/plans HTTP/1.1" 200 OK
+INFO:     10.64.130.160:41328 - "GET /api/rooms HTTP/1.1" 200 OK
+INFO:     10.64.130.160:41328 - "GET /api/rooms HTTP/1.1" 200 OK
+INFO:     10.64.128.6:35360 - "GET /api/calendar/bookings?start=2026-01-01&end=2026-01-31 HTTP/1.1" 200 OK
+INFO:     10.64.130.161:54546 - "GET /api/bookings HTTP/1.1" 200 OK
+INFO:     10.64.128.8:39384 - "GET /api/rooms HTTP/1.1" 200 OK
+INFO:     10.64.130.166:36166 - "GET /api/dashboard/stats HTTP/1.1" 200 OK
+        - Run a  command to a simple backend endpoint (e.g., ) to confirm the server is responsive.
+        - View the contents of key modified files (, , ) to ensure the last set of changes were saved.
+        - Take a screenshot of the login page to verify the Booksetu branding is present.
+    - Why fix this issue and what will be achieved with the fix?: This is critical to establish a stable baseline before proceeding with any new tasks or bug fixes. It ensures no work was lost during the crash.
+    - Status: NOT STARTED
+    - Is recurring issue? Y (The pod just crashed due to memory).
+    - Should Test frontend/backend/both after fix?: Both.
+
+**In progress Task List**:
+- None.
+
+**Upcoming and Future Tasks**
+- **Upcoming Tasks:**
+  - **P0:** Complete Razorpay Integration: The backend and frontend have been set up, but the system requires the user's Razorpay Key ID and Key Secret to be added to the  file to process actual payments. The agent needs to ask the user for these keys.
+  - **P1:** Add a custom logo for Booksetu. The user suggested this, and the agent acknowledged it. This involves updating the UI components to display a logo image.
+- **Future Tasks:**
+  - **P1:** Implement real OTA API connections. The current implementation is simulated. This would be a major feature requiring interaction with each OTA's partner API.
+
+**Completed work in this session**
+- **Application Scaffolding:** Created a full-stack application with FastAPI backend and React frontend.
+- **Authentication:** Implemented JWT-based user registration and login with a 6-month free trial.
+- **Core PMS Features:** Built CRUD operations for Rooms, Guests, Rates, and a Booking Management system.
+- **Payment System Migration:** Replaced Stripe with Razorpay for subscription payments to support UPI.
+- **Invoicing System:**
+    - Implemented PDF invoice generation.
+    - Added a flexible GST feature (toggle, custom rate).
+    - Added a GSTIN field for business invoices.
+- **UI/UX & Branding:**
+    - Changed application currency to Indian Rupees (₹).
+    - Updated subscription plans to yearly pricing.
+    - Added MakeMyTrip and Agoda to the list of OTAs.
+    - Renamed the application to Booksetu in the UI.
+- **Maintenance & Deployment:**
+    - Fixed multiple bugs, including a backend syntax error and a missing frontend icon.
+    - Passed a deployment health check by removing hardcoded secrets from the code.
+
+**Earlier issues found/mentioned but not fixed**
+- None. The agent has addressed all issues raised by the user or found during testing.
+
+**Known issue recurrence from previous fork**
+- N/A
+
+**Code Architecture**
+
+
+**Key Technical Concepts**
+- **Backend:** FastAPI, Pydantic, JWT (PyJWT), MongoDB (motor), ReportLab (for PDFs), Razorpay SDK.
+- **Frontend:** React, React Router, Tailwind CSS, Shadcn UI, Axios, .
+- **Database:** MongoDB.
+- **Architecture:** Single-page application (SPA) with a RESTful API backend.
+
+**key DB schema**
+- : {email, hashed_password, trial_end_date, subscription_plan}
+- : {name, capacity, price, description}
+- : {room_id, guest_id, start_date, end_date, total_amount}
+- : {name, start_date, end_date, price_multiplier}
+- : {booking_id, amount, gst_rate, gstin, status, pdf_url}
+- : {user_id, plan, razorpay_order_id, status}
+
+**changes in tech stack**
+- **Payment Gateway:** Migrated from Stripe to Razorpay to accommodate user's request for UPI payments.
+
+**All files of reference**
+- : The monolithic backend file containing all API logic. It was heavily modified to replace Stripe with Razorpay and add GSTIN logic.
+- : Overwritten to implement the Razorpay checkout flow.
+- : Modified to add the GSTIN field to the invoice creation form and display.
+- : Updated to remove  and add  and .
+- : The central place for frontend API calls.
+- : Manages user authentication state.
+
+**Areas that need refactoring**
+- The backend file  is now over 800 lines long and handles all application logic, including authentication, multiple CRUD endpoints, PDF generation, and payment integration. It should be broken down into smaller, more manageable modules using FastAPI's  for better organization and maintainability.
+
+**key api endpoints**
+- , 
+- , 
+- 
+- , 
+-  (for GST)
+- 
+- 
+- 
+
+**Critical Info for New Agent**
+- **System Restart:** The environment just restarted due to a memory limit error. Your first priority is to verify that the application state is intact and all recent changes (Razorpay, GSTIN) were saved correctly.
+- **Payment Gateway:** The application has been fully migrated from Stripe to Razorpay. Do not use any Stripe logic. The subscription flow is dependent on Razorpay.
+- **API Keys Needed:** The Razorpay integration is blocked pending user-provided API keys (, ). The app will not be able to process payments until these are added to .
+- **Monolithic Backend:** Be aware that  contains almost all backend logic. Changes there are high-impact.
+
+**documents and test reports created in this job**
+- 
+- 
+
+**Last 10 User Messages and any pending HUMAN messages**
+1.  **User:** Asks to add a GSTIN field and integrate Razorpay for subscriptions.
+2.  **Agent:** Acknowledges and starts working on GSTIN and Razorpay integration.
+3.  **User:** Changes the application name to Booksetu.
+4.  **Agent:** Acknowledges and implements the name change.
+5.  **Agent:** Finishes the implementation and suggests adding API keys and a logo.
+6.  **System:** Announces a memory limit crash and restart.
+7.  **Agent:** Acknowledges the restart and plans to verify the application state.
+(No other pending user messages)
+
+**Project Health Check:**
+- **Broken:**
+    - Subscription payments are non-functional until Razorpay API keys are provided.
+- **Mocked:**
+    - OTA (Online Travel Agency) integrations are simulated and do not connect to live platforms.
+
+**3rd Party Integrations**
+- **Razorpay (Payments):** Integrated but requires user API keys.
+- **Simulated OTAs:** Airbnb, Booking.com, Expedia, TripAdvisor, MakeMyTrip, Agoda.
+
+**Testing status**
+- Testing agent used after significant changes: YES (but not after the most recent Razorpay migration and subsequent crash).
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: None.
+- Known regressions: Unknown. A full test run is needed post-crash.
+
+**Credentials to test flow:**
+The environment has been reset. You will need to register a new user to test the application flow. Use any valid email/password combination on the registration page.
+
+**What agent forgot to execute**
+- Nothing was explicitly forgotten. The key pending action is obtaining Razorpay API keys from the user, which is a blocker for completing the payment feature. The agent correctly identified this and set up the application to work once the keys are provided.</analysis>
