@@ -1086,6 +1086,15 @@ async def get_razorpay_status():
         "key_id": RAZORPAY_KEY_ID if razorpay_client else None
     }
 
+@api_router.get("/settings/email-status")
+async def get_email_status():
+    """Check if email notifications are configured"""
+    return {
+        "configured": EMAIL_CONFIGURED,
+        "sender_email": SENDER_EMAIL if EMAIL_CONFIGURED else None,
+        "message": "Email notifications enabled" if EMAIL_CONFIGURED else "Add RESEND_API_KEY to enable email notifications (get key from resend.com)"
+    }
+
 # ==================== DASHBOARD STATS ====================
 
 @api_router.get("/dashboard/stats")
