@@ -98,7 +98,7 @@ const Layout = ({ children }) => {
               <Menu className="h-5 w-5" />
             </Button>
             <div className="flex items-center gap-2">
-              <Building2 className="h-6 w-6 text-primary" />
+              <img src="/logo.png" alt="Booksetu" className="h-7 w-7 rounded-lg" />
               <span className="font-semibold text-lg font-heading">Booksetu</span>
             </div>
           </div>
