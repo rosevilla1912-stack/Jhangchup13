@@ -54,11 +54,13 @@ const sources = ["direct", "airbnb", "booking", "expedia", "other"];
 const Bookings = () => {
   const [bookings, setBookings] = useState([]);
   const [rooms, setRooms] = useState([]);
+  const [activeProperty, setActiveProperty] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [filterStatus, setFilterStatus] = useState("all");
+  const { activePropertyId } = useAuth();
   const [formData, setFormData] = useState({
     room_id: "",
     guest_name: "",
