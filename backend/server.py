@@ -610,8 +610,14 @@ async def download_invoice_pdf(invoice_id: str, user: dict = Depends(get_current
     
     # Guest info
     elements.append(Paragraph(f"<b>Bill To:</b>", styles['Normal']))
+    if invoice.get('business_name'):
+        elements.append(Paragraph(f"<b>{invoice['business_name']}</b>", styles['Normal']))
     elements.append(Paragraph(f"{invoice['guest_name']}", styles['Normal']))
     elements.append(Paragraph(f"{invoice['guest_email']}", styles['Normal']))
+    if invoice.get('business_address'):
+        elements.append(Paragraph(f"{invoice['business_address']}", styles['Normal']))
+    if invoice.get('gstin'):
+        elements.append(Paragraph(f"<b>GSTIN:</b> {invoice['gstin']}", styles['Normal']))
     elements.append(Spacer(1, 20))
     
     # Items table
