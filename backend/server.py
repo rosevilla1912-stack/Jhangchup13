@@ -773,121 +773,123 @@ async def create_subscription_checkout(request: Request, subscription_data: Subs
     if plan not in SUBSCRIPTION_PLANS:
         raise HTTPException(status_code=400, detail="Invalid subscription plan")
     
+    if not razorpay_client:
+        raise HTTPException(status_code=503, detail="Payment gateway not configured. Please add Razorpay API keys.")
+    
     plan_details = SUBSCRIPTION_PLANS[plan]
+    amount_paise = int(plan_details["price"] * 100)  # Razorpay expects amount in paise
     
-    # Get host URL from request
-    host_url = str(request.base_url).rstrip('/')
-    webhook_url = f"{host_url}/api/webhook/stripe"
-    
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
-    
-    # Get origin from request headers
-    origin = request.headers.get("origin", host_url)
-    success_url = f"{origin}/subscription?session_id={{CHECKOUT_SESSION_ID}}"
-    cancel_url = f"{origin}/subscription"
-    
-    checkout_request = CheckoutSessionRequest(
-        amount=plan_details["price"],
-        currency="inr",
-        success_url=success_url,
-        cancel_url=cancel_url,
-        metadata={
+    # Create Razorpay order
+    order_data = {
+        "amount": amount_paise,
+        "currency": "INR",
+        "receipt": f"sub_{user['id'][:8]}_{plan}",
+        "notes": {
             "user_id": user["id"],
             "plan": plan,
             "type": "subscription"
         }
-    )
-    
-    session = await stripe_checkout.create_checkout_session(checkout_request)
-    
-    # Create payment transaction record
-    transaction = {
-        "id": str(uuid.uuid4()),
-        "session_id": session.session_id,
-        "user_id": user["id"],
-        "amount": plan_details["price"],
-        "currency": "inr",
-        "plan": plan,
-        "payment_status": "pending",
-        "created_at": datetime.now(timezone.utc).isoformat()
     }
-    await db.payment_transactions.insert_one(transaction)
-    
-    return {"url": session.url, "session_id": session.session_id}
-
-@api_router.get("/subscription/checkout/status/{session_id}")
-async def get_checkout_status(session_id: str, request: Request, user: dict = Depends(get_current_user)):
-    host_url = str(request.base_url).rstrip('/')
-    webhook_url = f"{host_url}/api/webhook/stripe"
-    
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
     
     try:
-        status = await stripe_checkout.get_checkout_status(session_id)
+        order = razorpay_client.order.create(data=order_data)
         
-        # Update transaction if payment successful
-        if status.payment_status == "paid":
-            transaction = await db.payment_transactions.find_one({"session_id": session_id})
-            if transaction and transaction.get("payment_status") != "paid":
-                await db.payment_transactions.update_one(
-                    {"session_id": session_id},
-                    {"$set": {"payment_status": "paid", "updated_at": datetime.now(timezone.utc).isoformat()}}
-                )
-                
-                # Update user subscription
-                await db.users.update_one(
-                    {"id": transaction["user_id"]},
-                    {"$set": {
-                        "subscription_status": "active",
-                        "subscription_plan": transaction["plan"],
-                        "subscription_updated_at": datetime.now(timezone.utc).isoformat()
-                    }}
-                )
+        # Create payment transaction record
+        transaction = {
+            "id": str(uuid.uuid4()),
+            "order_id": order["id"],
+            "user_id": user["id"],
+            "amount": plan_details["price"],
+            "currency": "inr",
+            "plan": plan,
+            "payment_status": "pending",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+        await db.payment_transactions.insert_one(transaction)
         
         return {
-            "status": status.status,
-            "payment_status": status.payment_status,
-            "amount_total": status.amount_total,
-            "currency": status.currency
+            "order_id": order["id"],
+            "amount": amount_paise,
+            "currency": "INR",
+            "key_id": RAZORPAY_KEY_ID,
+            "plan": plan,
+            "plan_name": plan_details["name"],
+            "user_name": user.get("name", ""),
+            "user_email": user.get("email", "")
         }
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Failed to create order: {str(e)}")
 
-@api_router.post("/webhook/stripe")
-async def stripe_webhook(request: Request):
-    body = await request.body()
-    signature = request.headers.get("Stripe-Signature")
+@api_router.post("/subscription/verify-payment")
+async def verify_razorpay_payment(request: Request, user: dict = Depends(get_current_user)):
+    data = await request.json()
+    order_id = data.get("razorpay_order_id")
+    payment_id = data.get("razorpay_payment_id")
+    signature = data.get("razorpay_signature")
     
-    host_url = str(request.base_url).rstrip('/')
-    webhook_url = f"{host_url}/api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+    if not all([order_id, payment_id, signature]):
+        raise HTTPException(status_code=400, detail="Missing payment details")
     
+    if not razorpay_client:
+        raise HTTPException(status_code=503, detail="Payment gateway not configured")
+    
+    # Verify signature
     try:
-        webhook_response = await stripe_checkout.handle_webhook(body, signature)
-        
-        if webhook_response.payment_status == "paid":
-            session_id = webhook_response.session_id
-            transaction = await db.payment_transactions.find_one({"session_id": session_id})
-            
-            if transaction and transaction.get("payment_status") != "paid":
-                await db.payment_transactions.update_one(
-                    {"session_id": session_id},
-                    {"$set": {"payment_status": "paid", "updated_at": datetime.now(timezone.utc).isoformat()}}
-                )
-                
-                await db.users.update_one(
-                    {"id": transaction["user_id"]},
-                    {"$set": {
-                        "subscription_status": "active",
-                        "subscription_plan": transaction["plan"],
-                        "subscription_updated_at": datetime.now(timezone.utc).isoformat()
-                    }}
-                )
-        
-        return {"status": "success"}
-    except Exception as e:
-        logger.error(f"Webhook error: {e}")
-        return {"status": "error", "message": str(e)}
+        razorpay_client.utility.verify_payment_signature({
+            'razorpay_order_id': order_id,
+            'razorpay_payment_id': payment_id,
+            'razorpay_signature': signature
+        })
+    except razorpay.errors.SignatureVerificationError:
+        raise HTTPException(status_code=400, detail="Payment verification failed")
+    
+    # Update transaction
+    transaction = await db.payment_transactions.find_one({"order_id": order_id})
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    
+    await db.payment_transactions.update_one(
+        {"order_id": order_id},
+        {"$set": {
+            "payment_id": payment_id,
+            "payment_status": "paid",
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Update user subscription
+    await db.users.update_one(
+        {"id": transaction["user_id"]},
+        {"$set": {
+            "subscription_status": "active",
+            "subscription_plan": transaction["plan"],
+            "subscription_updated_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    return {"status": "success", "message": "Payment verified and subscription activated"}
+
+@api_router.get("/subscription/checkout/status/{order_id}")
+async def get_checkout_status(order_id: str, request: Request, user: dict = Depends(get_current_user)):
+    transaction = await db.payment_transactions.find_one({"order_id": order_id, "user_id": user["id"]})
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    
+    return {
+        "status": transaction.get("payment_status", "pending"),
+        "payment_status": transaction.get("payment_status", "pending"),
+        "amount_total": transaction.get("amount", 0),
+        "currency": transaction.get("currency", "inr"),
+        "plan": transaction.get("plan")
+    }
+
+@api_router.get("/subscription/razorpay-status")
+async def get_razorpay_status():
+    """Check if Razorpay is configured"""
+    return {
+        "configured": razorpay_client is not None,
+        "key_id": RAZORPAY_KEY_ID if razorpay_client else None
+    }
 
 # ==================== DASHBOARD STATS ====================
 
