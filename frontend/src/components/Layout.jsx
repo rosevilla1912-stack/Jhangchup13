@@ -51,17 +51,16 @@ const Layout = ({ children }) => {
   const { user, logout, activePropertyId, switchProperty } = useAuth();
 
   useEffect(() => {
-    fetchProperties();
+    const loadProperties = async () => {
+      try {
+        const response = await getProperties();
+        setProperties(response.data.properties);
+      } catch (error) {
+        console.error("Failed to fetch properties");
+      }
+    };
+    loadProperties();
   }, []);
-
-  const fetchProperties = async () => {
-    try {
-      const response = await getProperties();
-      setProperties(response.data.properties);
-    } catch (error) {
-      console.error("Failed to fetch properties");
-    }
-  };
 
   const handleLogout = () => {
     logout();
