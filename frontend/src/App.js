@@ -12,6 +12,7 @@ import Invoices from "./pages/Invoices";
 import OTAConnections from "./pages/OTAConnections";
 import Subscription from "./pages/Subscription";
 import Guests from "./pages/Guests";
+import Properties from "./pages/Properties";
 import Layout from "./components/Layout";
 import "./App.css";
 
@@ -59,6 +60,7 @@ function App() {
           <Route path="/login" element={<PublicRoute><Login /></PublicRoute>} />
           <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+          <Route path="/properties" element={<ProtectedRoute><Properties /></ProtectedRoute>} />
           <Route path="/rooms" element={<ProtectedRoute><Rooms /></ProtectedRoute>} />
           <Route path="/bookings" element={<ProtectedRoute><Bookings /></ProtectedRoute>} />
           <Route path="/calendar" element={<ProtectedRoute><Calendar /></ProtectedRoute>} />
