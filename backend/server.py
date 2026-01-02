@@ -553,6 +553,13 @@ async def update_invoice_status(invoice_id: str, status: str, user: dict = Depen
     invoice = await db.invoices.find_one({"id": invoice_id}, {"_id": 0})
     return invoice
 
+@api_router.delete("/invoices/{invoice_id}")
+async def delete_invoice(invoice_id: str, user: dict = Depends(get_current_user)):
+    result = await db.invoices.delete_one({"id": invoice_id, "user_id": user["id"]})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"message": "Invoice deleted successfully"}
+
 @api_router.get("/invoices/{invoice_id}/pdf")
 async def download_invoice_pdf(invoice_id: str, user: dict = Depends(get_current_user)):
     invoice = await db.invoices.find_one({"id": invoice_id, "user_id": user["id"]}, {"_id": 0})
