@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../co
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
-import { Check, CreditCard, Clock, Zap, Shield, Building2 } from "lucide-react";
+import { Check, CreditCard, Clock, Zap, Building2 } from "lucide-react";
 
 const Subscription = () => {
   const [searchParams] = useSearchParams();
@@ -93,21 +93,16 @@ const Subscription = () => {
       "Up to 10 rooms",
       "Booking calendar",
       "Basic reporting",
-      "Email support"
+      "Email support",
+      "Invoice generation"
     ],
     professional: [
       "Up to 50 rooms",
       "All Basic features",
       "OTA integrations",
-      "Invoice generation",
-      "Priority support"
-    ],
-    enterprise: [
-      "Unlimited rooms",
-      "All Professional features",
-      "Custom branding",
-      "API access",
-      "Dedicated support"
+      "Advanced analytics",
+      "Priority support",
+      "GST compliant invoices"
     ]
   };
 
@@ -187,8 +182,8 @@ const Subscription = () => {
               </div>
               {plans[status?.plan] && (
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Monthly Cost</span>
-                  <span className="font-semibold">₹{plans[status.plan].price.toLocaleString('en-IN')}/month</span>
+                  <span className="text-muted-foreground">Yearly Cost</span>
+                  <span className="font-semibold">₹{plans[status.plan].price.toLocaleString('en-IN')}/year</span>
                 </div>
               )}
             </div>
@@ -216,12 +211,11 @@ const Subscription = () => {
                 <CardTitle className="flex items-center gap-2">
                   {key === "basic" && <Building2 className="h-5 w-5" />}
                   {key === "professional" && <Zap className="h-5 w-5" />}
-                  {key === "enterprise" && <Shield className="h-5 w-5" />}
                   {plan.name}
                 </CardTitle>
                 <div className="mt-4">
                   <span className="text-4xl font-bold">₹{plan.price.toLocaleString('en-IN')}</span>
-                  <span className="text-muted-foreground">/month</span>
+                  <span className="text-muted-foreground">/year</span>
                 </div>
                 <CardDescription>
                   {plan.rooms_limit === -1 ? "Unlimited rooms" : `Up to ${plan.rooms_limit} rooms`}

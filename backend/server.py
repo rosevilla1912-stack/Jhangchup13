@@ -35,11 +35,10 @@ JWT_EXPIRATION_HOURS = 24
 # Stripe Configuration
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY', 'sk_test_emergent')
 
-# Subscription Plans (in INR)
+# Subscription Plans (in INR - Yearly)
 SUBSCRIPTION_PLANS = {
-    "basic": {"name": "Basic", "price": 2499.00, "rooms_limit": 10, "currency": "inr"},
-    "professional": {"name": "Professional", "price": 6499.00, "rooms_limit": 50, "currency": "inr"},
-    "enterprise": {"name": "Enterprise", "price": 16499.00, "rooms_limit": -1, "currency": "inr"}  # unlimited
+    "basic": {"name": "Basic", "price": 4999.00, "rooms_limit": 10, "currency": "inr", "period": "year"},
+    "professional": {"name": "Professional", "price": 8999.00, "rooms_limit": 50, "currency": "inr", "period": "year"},
 }
 
 FREE_TRIAL_DAYS = 180  # 6 months
