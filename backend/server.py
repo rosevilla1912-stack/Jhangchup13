@@ -579,6 +579,126 @@ async def login(credentials: UserLogin):
 async def get_me(user: dict = Depends(get_current_user)):
     return user
 
+# ==================== PROPERTIES ROUTES ====================
+
+@api_router.post("/properties")
+async def create_property(property_data: PropertyCreate, user: dict = Depends(get_current_user)):
+    # Check if user can create more properties
+    can_create = await check_property_limit(user)
+    if not can_create:
+        plan = user.get("subscription_plan") or "basic"
+        limit = SUBSCRIPTION_PLANS.get(plan, SUBSCRIPTION_PLANS["basic"])["properties_limit"]
+        raise HTTPException(
+            status_code=403, 
+            detail=f"Property limit reached ({limit}). Upgrade to Professional plan for unlimited properties."
+        )
+    
+    property_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Check if this is the first property (make it default)
+    existing_count = await db.properties.count_documents({"user_id": user["id"]})
+    
+    new_property = {
+        "id": property_id,
+        "user_id": user["id"],
+        **property_data.model_dump(),
+        "is_default": existing_count == 0,
+        "created_at": now,
+        "updated_at": now
+    }
+    
+    await db.properties.insert_one(new_property)
+    new_property.pop("_id", None)
+    return new_property
+
+@api_router.get("/properties")
+async def get_properties(user: dict = Depends(get_current_user)):
+    properties = await db.properties.find({"user_id": user["id"]}, {"_id": 0}).to_list(100)
+    
+    # Get property limit info
+    limit = await get_user_property_limit(user)
+    
+    return {
+        "properties": properties,
+        "limit": limit,
+        "can_add_more": limit == -1 or len(properties) < limit
+    }
+
+@api_router.get("/properties/{property_id}")
+async def get_property(property_id: str, user: dict = Depends(get_current_user)):
+    prop = await db.properties.find_one({"id": property_id, "user_id": user["id"]}, {"_id": 0})
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    return prop
+
+@api_router.put("/properties/{property_id}")
+async def update_property(property_id: str, property_data: PropertyUpdate, user: dict = Depends(get_current_user)):
+    update_data = {k: v for k, v in property_data.model_dump().items() if v is not None}
+    update_data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    
+    result = await db.properties.update_one(
+        {"id": property_id, "user_id": user["id"]},
+        {"$set": update_data}
+    )
+    
+    if result.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    prop = await db.properties.find_one({"id": property_id}, {"_id": 0})
+    return prop
+
+@api_router.delete("/properties/{property_id}")
+async def delete_property(property_id: str, user: dict = Depends(get_current_user)):
+    # Can't delete the default property if it's the only one
+    prop = await db.properties.find_one({"id": property_id, "user_id": user["id"]})
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    property_count = await db.properties.count_documents({"user_id": user["id"]})
+    if property_count <= 1:
+        raise HTTPException(status_code=400, detail="Cannot delete your only property")
+    
+    # Delete property and all related data
+    await db.properties.delete_one({"id": property_id, "user_id": user["id"]})
+    await db.rooms.delete_many({"property_id": property_id, "user_id": user["id"]})
+    await db.bookings.delete_many({"property_id": property_id, "user_id": user["id"]})
+    await db.guests.delete_many({"property_id": property_id, "user_id": user["id"]})
+    await db.invoices.delete_many({"property_id": property_id, "user_id": user["id"]})
+    await db.rates.delete_many({"property_id": property_id, "user_id": user["id"]})
+    await db.ota_connections.delete_many({"property_id": property_id, "user_id": user["id"]})
+    
+    # If this was the active property, switch to another
+    if user.get("active_property_id") == property_id:
+        new_default = await db.properties.find_one({"user_id": user["id"]}, {"_id": 0})
+        if new_default:
+            await db.users.update_one(
+                {"id": user["id"]},
+                {"$set": {"active_property_id": new_default["id"]}}
+            )
+    
+    # If this was the default, make another one default
+    if prop.get("is_default"):
+        await db.properties.update_one(
+            {"user_id": user["id"]},
+            {"$set": {"is_default": True}}
+        )
+    
+    return {"message": "Property deleted successfully"}
+
+@api_router.post("/properties/{property_id}/set-active")
+async def set_active_property(property_id: str, user: dict = Depends(get_current_user)):
+    prop = await db.properties.find_one({"id": property_id, "user_id": user["id"]})
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    await db.users.update_one(
+        {"id": user["id"]},
+        {"$set": {"active_property_id": property_id}}
+    )
+    
+    return {"message": "Active property updated", "active_property_id": property_id}
+
 # ==================== ROOMS ROUTES ====================
 
 @api_router.post("/rooms")
