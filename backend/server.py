@@ -778,12 +778,16 @@ async def create_booking(booking_data: BookingCreate, user: dict = Depends(get_c
     if not room:
         raise HTTPException(status_code=404, detail="Room not found")
     
+    # Get property_id from room
+    property_id = room.get("property_id") or user.get("active_property_id")
+    
     booking_id = str(uuid.uuid4())
     now = datetime.now(timezone.utc).isoformat()
     
     booking = {
         "id": booking_id,
         "user_id": user["id"],
+        "property_id": property_id,
         **booking_data.model_dump(),
         "status": "confirmed",
         "created_at": now,
@@ -793,11 +797,12 @@ async def create_booking(booking_data: BookingCreate, user: dict = Depends(get_c
     await db.bookings.insert_one(booking)
     
     # Also add/update guest
-    existing_guest = await db.guests.find_one({"email": booking_data.guest_email, "user_id": user["id"]})
+    existing_guest = await db.guests.find_one({"email": booking_data.guest_email, "user_id": user["id"], "property_id": property_id})
     if not existing_guest:
         guest = {
             "id": str(uuid.uuid4()),
             "user_id": user["id"],
+            "property_id": property_id,
             "name": booking_data.guest_name,
             "email": booking_data.guest_email,
             "phone": booking_data.guest_phone,
@@ -812,8 +817,9 @@ async def create_booking(booking_data: BookingCreate, user: dict = Depends(get_c
             {"$inc": {"total_bookings": 1, "total_spent": booking_data.total_amount}}
         )
     
-    # Send email notifications (non-blocking)
-    property_name = user.get("property_name", "Your Property")
+    # Get property name for email
+    prop = await db.properties.find_one({"id": property_id}, {"_id": 0, "name": 1})
+    property_name = prop.get("name") if prop else user.get("property_name", "Your Property")
     room_info = {"name": room.get("name", "Room"), **room}
     
     # Email to guest (booking confirmation)
@@ -841,9 +847,14 @@ async def get_bookings(
     room_id: Optional[str] = None,
     start_date: Optional[str] = None,
     end_date: Optional[str] = None,
+    property_id: Optional[str] = None,
     user: dict = Depends(get_current_user)
 ):
+    active_property = property_id or user.get("active_property_id")
+    
     query = {"user_id": user["id"]}
+    if active_property:
+        query["property_id"] = active_property
     if status:
         query["status"] = status
     if room_id:
