@@ -197,7 +197,7 @@ const CalendarPage = () => {
                           {booking.num_guests}
                         </p>
                         <p className="font-semibold mt-2">
-                          ${booking.total_amount}
+                          ₹{booking.total_amount}
                         </p>
                       </div>
                     </div>

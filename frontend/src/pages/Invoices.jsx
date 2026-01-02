@@ -237,7 +237,7 @@ const Invoices = () => {
                       ) : (
                         unbilledBookings.map(booking => (
                           <SelectItem key={booking.id} value={booking.id}>
-                            {booking.guest_name} - ${booking.total_amount}
+                            {booking.guest_name} - ₹{booking.total_amount}
                           </SelectItem>
                         ))
                       )}
@@ -312,7 +312,7 @@ const Invoices = () => {
                   <div className="space-y-2">
                     <Label>Total</Label>
                     <div className="h-10 flex items-center px-3 bg-muted rounded-md font-bold">
-                      ${calculateTotal().toFixed(2)}
+                      ₹{calculateTotal().toFixed(2)}
                     </div>
                   </div>
                 </div>
@@ -379,7 +379,7 @@ const Invoices = () => {
                         <p className="text-sm text-muted-foreground">{invoice.guest_email}</p>
                       </div>
                     </TableCell>
-                    <TableCell className="font-semibold">${invoice.total.toFixed(2)}</TableCell>
+                    <TableCell className="font-semibold">₹{invoice.total.toFixed(2)}</TableCell>
                     <TableCell>
                       <Select
                         value={invoice.status}

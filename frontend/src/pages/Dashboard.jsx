@@ -60,7 +60,7 @@ const Dashboard = () => {
     },
     { 
       title: "Monthly Revenue", 
-      value: `$${(stats?.monthly_revenue || 0).toLocaleString()}`, 
+      value: `₹${(stats?.monthly_revenue || 0).toLocaleString('en-IN')}`, 
       icon: DollarSign, 
       color: "text-chart-5",
       bgColor: "bg-chart-5/10" 

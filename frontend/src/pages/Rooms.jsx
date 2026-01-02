@@ -231,7 +231,7 @@ const Rooms = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="base_rate">Base Rate ($)</Label>
+                  <Label htmlFor="base_rate">Base Rate (₹)</Label>
                   <Input
                     id="base_rate"
                     type="number"
@@ -323,7 +323,7 @@ const Rooms = () => {
                   </span>
                   <span className="flex items-center gap-1">
                     <DollarSign className="h-4 w-4" />
-                    ${room.base_rate}/night
+                    ₹{room.base_rate}/night
                   </span>
                 </div>
                 {room.amenities?.length > 0 && (

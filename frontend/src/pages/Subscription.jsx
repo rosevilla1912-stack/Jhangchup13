@@ -188,7 +188,7 @@ const Subscription = () => {
               {plans[status?.plan] && (
                 <div className="flex items-center justify-between">
                   <span className="text-muted-foreground">Monthly Cost</span>
-                  <span className="font-semibold">${plans[status.plan].price}/month</span>
+                  <span className="font-semibold">₹{plans[status.plan].price.toLocaleString('en-IN')}/month</span>
                 </div>
               )}
             </div>
@@ -220,7 +220,7 @@ const Subscription = () => {
                   {plan.name}
                 </CardTitle>
                 <div className="mt-4">
-                  <span className="text-4xl font-bold">${plan.price}</span>
+                  <span className="text-4xl font-bold">₹{plan.price.toLocaleString('en-IN')}</span>
                   <span className="text-muted-foreground">/month</span>
                 </div>
                 <CardDescription>

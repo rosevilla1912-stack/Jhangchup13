@@ -247,7 +247,7 @@ const Guests = () => {
                       <Badge variant="secondary">{guest.total_bookings || 0} bookings</Badge>
                     </TableCell>
                     <TableCell className="font-semibold">
-                      ${(guest.total_spent || 0).toFixed(2)}
+                      ₹{(guest.total_spent || 0).toFixed(2)}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {new Date(guest.created_at).toLocaleDateString()}

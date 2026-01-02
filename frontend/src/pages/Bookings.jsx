@@ -265,7 +265,7 @@ const Bookings = () => {
                       <SelectContent>
                         {rooms.map(room => (
                           <SelectItem key={room.id} value={room.id}>
-                            {room.name} - ${room.base_rate}/night
+                            {room.name} - ₹{room.base_rate}/night
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -381,7 +381,7 @@ const Bookings = () => {
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="total_amount">Total Amount ($)</Label>
+                  <Label htmlFor="total_amount">Total Amount (₹)</Label>
                   <Input
                     id="total_amount"
                     type="number"
@@ -467,7 +467,7 @@ const Bookings = () => {
                         {booking.source}
                       </Badge>
                     </TableCell>
-                    <TableCell>${booking.total_amount}</TableCell>
+                    <TableCell>₹{booking.total_amount}</TableCell>
                     <TableCell>
                       <Badge className={getStatusColor(booking.status)}>
                         {booking.status}

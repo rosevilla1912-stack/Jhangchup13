@@ -279,7 +279,7 @@ const Rates = () => {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="amount">Rate Amount ($)</Label>
+                  <Label htmlFor="amount">Rate Amount (₹)</Label>
                   <Input
                     id="amount"
                     type="number"
@@ -372,7 +372,7 @@ const Rates = () => {
                   </Badge>
                 </div>
                 <div className="text-3xl font-bold text-primary mb-4">
-                  ${rate.amount}
+                  ₹{rate.amount}
                   <span className="text-sm font-normal text-muted-foreground">/night</span>
                 </div>
                 {rate.start_date && rate.end_date && (
