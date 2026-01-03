@@ -1480,10 +1480,10 @@ async def get_calendar_export_token(property_id: Optional[str] = None, user: dic
     
     token = generate_calendar_token(user["id"], active_property)
     
-    # Get base URL from request or use environment
-    base_url = os.environ.get('REACT_APP_BACKEND_URL', '')
+    # Get base URL from environment
+    base_url = os.environ.get('BACKEND_URL', '')
     if not base_url:
-        base_url = 'https://your-domain.com'
+        raise HTTPException(status_code=500, detail="Server URL not configured")
     
     calendar_url = f"{base_url}/api/calendar/ical/{active_property}/{token}"
     
