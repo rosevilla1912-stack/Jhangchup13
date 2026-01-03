@@ -195,6 +195,13 @@ class PropertyUpdate(BaseModel):
     check_in_time: Optional[str] = None
     check_out_time: Optional[str] = None
 
+class TeamMemberAdd(BaseModel):
+    email: EmailStr
+    property_id: str  # Which property to grant access to
+
+class TeamMemberUpdate(BaseModel):
+    is_active: Optional[bool] = None
+
 # ==================== AUTH HELPERS ====================
 
 def hash_password(password: str) -> str:
