@@ -140,16 +140,16 @@ const Subscription = () => {
     basic: [
       "1 property",
       "Up to 10 rooms",
+      "Owner only (no team)",
       "Booking calendar",
       "OTA integrations",
-      "Email support",
       "Invoice generation"
     ],
     professional: [
       "Unlimited properties",
       "Up to 50 rooms per property",
+      "Unlimited team members",
       "All Basic features",
-      "Advanced analytics",
       "Priority support",
       "GST compliant invoices"
     ]
