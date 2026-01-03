@@ -274,6 +274,67 @@ async def get_active_property_id(user: dict, property_id: Optional[str] = None) 
     
     return None
 
+async def get_user_team_member_limit(user: dict) -> int:
+    """Get the team member limit based on user's subscription plan"""
+    plan = user.get("subscription_plan")
+    status = user.get("subscription_status", "trial")
+    
+    # Trial users get Basic plan limits (no team members)
+    if status == "trial" or not plan:
+        return SUBSCRIPTION_PLANS["basic"]["team_members_limit"]
+    
+    return SUBSCRIPTION_PLANS.get(plan, SUBSCRIPTION_PLANS["basic"])["team_members_limit"]
+
+async def check_team_member_limit(user: dict, property_id: str) -> bool:
+    """Check if user can add more team members"""
+    limit = await get_user_team_member_limit(user)
+    if limit == -1:  # Unlimited
+        return True
+    if limit == 0:  # Not allowed
+        return False
+    
+    current_count = await db.team_members.count_documents({
+        "owner_id": user["id"],
+        "property_id": property_id,
+        "status": "active"
+    })
+    return current_count < limit
+
+async def get_user_with_team_access(authorization: str = Header(None)):
+    """Get current user, checking both owned properties and team member access"""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Missing or invalid authorization header")
+    
+    token = authorization.split(" ")[1]
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload.get("user_id")
+        
+        user = await db.users.find_one({"id": user_id}, {"_id": 0, "password": 0})
+        if not user:
+            raise HTTPException(status_code=401, detail="User not found")
+        
+        # Get properties user has access to (owned + team member)
+        owned_properties = await db.properties.find({"user_id": user_id}, {"_id": 0, "id": 1}).to_list(100)
+        owned_property_ids = [p["id"] for p in owned_properties]
+        
+        team_access = await db.team_members.find({
+            "member_id": user_id,
+            "status": "active"
+        }, {"_id": 0, "property_id": 1, "owner_id": 1}).to_list(100)
+        
+        team_property_ids = [t["property_id"] for t in team_access]
+        
+        user["accessible_property_ids"] = list(set(owned_property_ids + team_property_ids))
+        user["is_team_member"] = len(team_access) > 0
+        user["team_access"] = team_access
+        
+        return user
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Token expired")
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Invalid token")
+
 # ==================== EMAIL HELPERS ====================
 
 async def send_email_async(to_email: str, subject: str, html_content: str):
