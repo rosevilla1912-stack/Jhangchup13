@@ -82,6 +82,15 @@ BACKEND_URL=https://homestay-hub-32.preview.emergentagent.com ✅
 - **P2**: Refactor monolithic server.py into modular routes
 - **P2**: Show external bookings on the booking calendar view
 
+## Mobile App Setup (Capacitor) ✅
+- **Android**: `/app/frontend/android/` - Ready for Android Studio
+- **iOS**: `/app/frontend/ios/` - Ready for Xcode
+- **Guide**: `/app/frontend/MOBILE_BUILD_GUIDE.md`
+- **Commands**:
+  - `yarn build:mobile` - Build web + sync to native
+  - `npx cap open android` - Open Android Studio
+  - `npx cap open ios` - Open Xcode (Mac required)
+
 ## Test Reports
 - `/app/test_reports/iteration_6.json` - iCal export tests (16/16 passed)
 - `/app/test_reports/iteration_7.json` - iCal import tests (20/20 passed)
