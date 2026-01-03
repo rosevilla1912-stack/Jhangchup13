@@ -767,6 +767,159 @@ async def set_active_property(property_id: str, user: dict = Depends(get_current
     
     return {"message": "Active property updated", "active_property_id": property_id}
 
+# ==================== TEAM MEMBERS ROUTES ====================
+
+@api_router.post("/team-members")
+async def add_team_member(member_data: TeamMemberAdd, user: dict = Depends(get_current_user)):
+    """Add an existing Booksetu user as a team member to a property (Pro plan only)"""
+    
+    # Check if user has Pro plan
+    can_add = await check_team_member_limit(user, member_data.property_id)
+    if not can_add:
+        raise HTTPException(
+            status_code=403,
+            detail="Team members feature is only available on Professional plan. Upgrade to add admin users."
+        )
+    
+    # Verify property belongs to user
+    prop = await db.properties.find_one({"id": member_data.property_id, "user_id": user["id"]})
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found or you don't own it")
+    
+    # Find the user to add by email
+    member_user = await db.users.find_one({"email": member_data.email}, {"_id": 0, "password": 0})
+    if not member_user:
+        raise HTTPException(status_code=404, detail="User not found. They must have a Booksetu account first.")
+    
+    # Can't add yourself
+    if member_user["id"] == user["id"]:
+        raise HTTPException(status_code=400, detail="You cannot add yourself as a team member")
+    
+    # Check if already a team member
+    existing = await db.team_members.find_one({
+        "owner_id": user["id"],
+        "member_id": member_user["id"],
+        "property_id": member_data.property_id
+    })
+    if existing:
+        if existing["status"] == "active":
+            raise HTTPException(status_code=400, detail="This user is already a team member for this property")
+        else:
+            # Reactivate
+            await db.team_members.update_one(
+                {"id": existing["id"]},
+                {"$set": {"status": "active", "updated_at": datetime.now(timezone.utc).isoformat()}}
+            )
+            return {"message": "Team member reactivated", "id": existing["id"]}
+    
+    # Create team member record
+    team_member_id = str(uuid.uuid4())
+    now = datetime.now(timezone.utc).isoformat()
+    
+    team_member = {
+        "id": team_member_id,
+        "owner_id": user["id"],
+        "member_id": member_user["id"],
+        "member_email": member_user["email"],
+        "member_name": member_user.get("name", ""),
+        "property_id": member_data.property_id,
+        "property_name": prop.get("name", ""),
+        "role": "admin",  # Limited admin - bookings & guests only
+        "status": "active",
+        "created_at": now,
+        "updated_at": now
+    }
+    
+    await db.team_members.insert_one(team_member)
+    team_member.pop("_id", None)
+    
+    return team_member
+
+@api_router.get("/team-members")
+async def get_team_members(property_id: Optional[str] = None, user: dict = Depends(get_current_user)):
+    """Get all team members for user's properties"""
+    
+    query = {"owner_id": user["id"]}
+    if property_id:
+        query["property_id"] = property_id
+    
+    team_members = await db.team_members.find(query, {"_id": 0}).to_list(100)
+    
+    # Get team member limit info
+    limit = await get_user_team_member_limit(user)
+    active_count = len([t for t in team_members if t["status"] == "active"])
+    
+    return {
+        "team_members": team_members,
+        "limit": limit,
+        "active_count": active_count,
+        "can_add_more": limit == -1 or active_count < limit
+    }
+
+@api_router.get("/team-members/my-access")
+async def get_my_team_access(user: dict = Depends(get_current_user)):
+    """Get properties where current user is a team member (not owner)"""
+    
+    team_access = await db.team_members.find({
+        "member_id": user["id"],
+        "status": "active"
+    }, {"_id": 0}).to_list(100)
+    
+    # Get property details
+    for access in team_access:
+        prop = await db.properties.find_one({"id": access["property_id"]}, {"_id": 0, "name": 1, "city": 1})
+        if prop:
+            access["property_details"] = prop
+        
+        owner = await db.users.find_one({"id": access["owner_id"]}, {"_id": 0, "name": 1, "email": 1})
+        if owner:
+            access["owner_details"] = owner
+    
+    return {"team_access": team_access}
+
+@api_router.delete("/team-members/{team_member_id}")
+async def remove_team_member(team_member_id: str, user: dict = Depends(get_current_user)):
+    """Remove a team member from a property"""
+    
+    # Find the team member record
+    team_member = await db.team_members.find_one({"id": team_member_id})
+    if not team_member:
+        raise HTTPException(status_code=404, detail="Team member not found")
+    
+    # Verify ownership
+    if team_member["owner_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="You can only remove team members from your own properties")
+    
+    # Soft delete - set status to removed
+    await db.team_members.update_one(
+        {"id": team_member_id},
+        {"$set": {"status": "removed", "updated_at": datetime.now(timezone.utc).isoformat()}}
+    )
+    
+    return {"message": "Team member removed successfully"}
+
+@api_router.put("/team-members/{team_member_id}")
+async def update_team_member(team_member_id: str, update_data: TeamMemberUpdate, user: dict = Depends(get_current_user)):
+    """Update a team member's status"""
+    
+    team_member = await db.team_members.find_one({"id": team_member_id})
+    if not team_member:
+        raise HTTPException(status_code=404, detail="Team member not found")
+    
+    if team_member["owner_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="You can only update team members for your own properties")
+    
+    update_dict = {}
+    if update_data.is_active is not None:
+        update_dict["status"] = "active" if update_data.is_active else "inactive"
+    
+    if update_dict:
+        update_dict["updated_at"] = datetime.now(timezone.utc).isoformat()
+        await db.team_members.update_one({"id": team_member_id}, {"$set": update_dict})
+    
+    updated = await db.team_members.find_one({"id": team_member_id}, {"_id": 0})
+    return updated
+
 # ==================== ROOMS ROUTES ====================
 
 @api_router.post("/rooms")
