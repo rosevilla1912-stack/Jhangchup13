@@ -87,4 +87,11 @@ export const updateProperty = (id, data) => api.put(`/properties/${id}`, data);
 export const deleteProperty = (id) => api.delete(`/properties/${id}`);
 export const setActiveProperty = (id) => api.post(`/properties/${id}/set-active`);
 
+// Team Members
+export const getTeamMembers = (propertyId) => api.get("/team-members", { params: propertyId ? { property_id: propertyId } : {} });
+export const addTeamMember = (data) => api.post("/team-members", data);
+export const removeTeamMember = (id) => api.delete(`/team-members/${id}`);
+export const updateTeamMember = (id, data) => api.put(`/team-members/${id}`, data);
+export const getMyTeamAccess = () => api.get("/team-members/my-access");
+
 export default api;
