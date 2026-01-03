@@ -1,5 +1,9 @@
 import { useState, useEffect } from "react";
-import { getOTAConnections, createOTAConnection, updateOTAConnection, deleteOTAConnection, syncOTAConnection, getCalendarExportToken } from "../lib/api";
+import { 
+  getOTAConnections, createOTAConnection, updateOTAConnection, deleteOTAConnection, syncOTAConnection, 
+  getCalendarExportToken,
+  getCalendarImports, createCalendarImport, deleteCalendarImport, syncCalendarImport
+} from "../lib/api";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -7,6 +11,13 @@ import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
 import { Badge } from "../components/ui/badge";
 import { Switch } from "../components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -24,27 +35,33 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../components/ui/alert-dialog";
-import { Plus, Link2, RefreshCw, Trash2, Check, AlertCircle, Copy, Calendar, CheckCircle } from "lucide-react";
+import { Plus, Link2, RefreshCw, Trash2, Check, AlertCircle, Copy, Calendar, CheckCircle, Download, Upload, ExternalLink } from "lucide-react";
 import { FaAirbnb } from "react-icons/fa";
 import { SiExpedia, SiTripadvisor } from "react-icons/si";
 import { MdHotel, MdFlight, MdTravelExplore } from "react-icons/md";
 
 const platforms = [
-  { id: "airbnb", name: "Airbnb", icon: FaAirbnb, color: "text-rose-500" },
-  { id: "booking", name: "Booking.com", icon: MdHotel, color: "text-blue-600" },
-  { id: "makemytrip", name: "MakeMyTrip", icon: MdFlight, color: "text-red-500" },
-  { id: "agoda", name: "Agoda", icon: MdTravelExplore, color: "text-purple-600" },
-  { id: "expedia", name: "Expedia", icon: SiExpedia, color: "text-yellow-600" },
-  { id: "tripadvisor", name: "TripAdvisor", icon: SiTripadvisor, color: "text-green-600" },
+  { id: "airbnb", name: "Airbnb", icon: FaAirbnb, color: "text-rose-500", bgColor: "bg-rose-100" },
+  { id: "booking", name: "Booking.com", icon: MdHotel, color: "text-blue-600", bgColor: "bg-blue-100" },
+  { id: "vrbo", name: "VRBO", icon: MdTravelExplore, color: "text-indigo-600", bgColor: "bg-indigo-100" },
+  { id: "google", name: "Google Calendar", icon: Calendar, color: "text-green-600", bgColor: "bg-green-100" },
+  { id: "tripadvisor", name: "TripAdvisor", icon: SiTripadvisor, color: "text-emerald-600", bgColor: "bg-emerald-100" },
+  { id: "expedia", name: "Expedia", icon: SiExpedia, color: "text-yellow-600", bgColor: "bg-yellow-100" },
+  { id: "other", name: "Other", icon: Link2, color: "text-gray-600", bgColor: "bg-gray-100" },
 ];
 
 const OTAConnections = () => {
   const [connections, setConnections] = useState([]);
+  const [calendarImports, setCalendarImports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteImportDialogOpen, setDeleteImportDialogOpen] = useState(false);
   const [selectedConnection, setSelectedConnection] = useState(null);
+  const [selectedImport, setSelectedImport] = useState(null);
   const [syncing, setSyncing] = useState(null);
+  const [syncingImport, setSyncingImport] = useState(null);
   const [calendarUrl, setCalendarUrl] = useState("");
   const [calendarLoading, setCalendarLoading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -54,20 +71,35 @@ const OTAConnections = () => {
     property_id: "",
     is_active: true
   });
+  const [importFormData, setImportFormData] = useState({
+    url: "",
+    platform: "other",
+    name: ""
+  });
 
   useEffect(() => {
-    fetchConnections();
-    fetchCalendarUrl();
+    fetchData();
   }, []);
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      await Promise.all([
+        fetchConnections(),
+        fetchCalendarUrl(),
+        fetchCalendarImports()
+      ]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const fetchConnections = async () => {
     try {
       const response = await getOTAConnections();
       setConnections(response.data);
     } catch (error) {
-      toast.error("Failed to load OTA connections");
-    } finally {
-      setLoading(false);
+      console.error("Failed to load OTA connections");
     }
   };
 
@@ -80,6 +112,15 @@ const OTAConnections = () => {
       console.error("Failed to get calendar URL");
     } finally {
       setCalendarLoading(false);
+    }
+  };
+
+  const fetchCalendarImports = async () => {
+    try {
+      const response = await getCalendarImports();
+      setCalendarImports(response.data);
+    } catch (error) {
+      console.error("Failed to load calendar imports");
     }
   };
 
@@ -109,6 +150,49 @@ const OTAConnections = () => {
       resetForm();
     } catch (error) {
       toast.error(error.response?.data?.detail || "Failed to save connection");
+    }
+  };
+
+  const handleImportSubmit = async (e) => {
+    e.preventDefault();
+    if (!importFormData.url) {
+      toast.error("Please enter a calendar URL");
+      return;
+    }
+    try {
+      const response = await createCalendarImport(importFormData);
+      toast.success("Calendar added! Click Sync to import events.");
+      setCalendarImports([...calendarImports, response.data]);
+      setImportDialogOpen(false);
+      resetImportForm();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to add calendar");
+    }
+  };
+
+  const handleSyncImport = async (importItem) => {
+    setSyncingImport(importItem.id);
+    try {
+      const response = await syncCalendarImport(importItem.id);
+      toast.success(response.data.message);
+      fetchCalendarImports();
+    } catch (error) {
+      toast.error(error.response?.data?.detail || "Failed to sync calendar");
+    } finally {
+      setSyncingImport(null);
+    }
+  };
+
+  const handleDeleteImport = async () => {
+    try {
+      await deleteCalendarImport(selectedImport.id);
+      toast.success("Calendar removed");
+      setCalendarImports(calendarImports.filter(i => i.id !== selectedImport.id));
+    } catch (error) {
+      toast.error("Failed to remove calendar");
+    } finally {
+      setDeleteImportDialogOpen(false);
+      setSelectedImport(null);
     }
   };
 
@@ -161,6 +245,14 @@ const OTAConnections = () => {
     });
   };
 
+  const resetImportForm = () => {
+    setImportFormData({
+      url: "",
+      platform: "other",
+      name: ""
+    });
+  };
+
   const handleEdit = (connection) => {
     setSelectedConnection(connection);
     setFormData({
@@ -173,11 +265,11 @@ const OTAConnections = () => {
   };
 
   const getPlatformInfo = (platformId) => {
-    return platforms.find(p => p.id === platformId) || { name: platformId, icon: Link2, color: "text-muted-foreground" };
+    return platforms.find(p => p.id === platformId) || { name: platformId, icon: Link2, color: "text-muted-foreground", bgColor: "bg-gray-100" };
   };
 
   const connectedPlatforms = connections.map(c => c.platform);
-  const availablePlatforms = platforms.filter(p => !connectedPlatforms.includes(p.id));
+  const availablePlatforms = platforms.filter(p => !connectedPlatforms.includes(p.id) && p.id !== "other");
 
   if (loading) {
     return (
@@ -194,93 +286,25 @@ const OTAConnections = () => {
         <div>
           <h1 className="text-3xl font-bold tracking-tight">OTA Connections</h1>
           <p className="text-muted-foreground mt-1">
-            Share your calendar with booking platforms
+            Sync your calendar with booking platforms
           </p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
-          <DialogTrigger asChild>
-            <Button className="rounded-full gap-2" data-testid="add-ota-btn" disabled={availablePlatforms.length === 0}>
-              <Plus className="h-4 w-4" />
-              Connect Platform
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md">
-            <DialogHeader>
-              <DialogTitle>{selectedConnection ? "Edit Connection" : "Connect Platform"}</DialogTitle>
-            </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-              {!selectedConnection && (
-                <div className="space-y-2">
-                  <Label>Platform</Label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {availablePlatforms.map(platform => {
-                      const Icon = platform.icon;
-                      return (
-                        <button
-                          key={platform.id}
-                          type="button"
-                          onClick={() => setFormData({ ...formData, platform: platform.id })}
-                          className={`p-4 rounded-lg border-2 transition-all ${
-                            formData.platform === platform.id 
-                              ? "border-primary bg-primary/5" 
-                              : "border-border hover:border-muted-foreground"
-                          }`}
-                        >
-                          <Icon className={`h-8 w-8 mx-auto mb-2 ${platform.color}`} />
-                          <p className="text-sm font-medium">{platform.name}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-              <div className="space-y-2">
-                <Label htmlFor="api_key">API Key (Optional)</Label>
-                <Input
-                  id="api_key"
-                  type="password"
-                  value={formData.api_key}
-                  onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
-                  placeholder="Enter API key"
-                  data-testid="ota-api-key-input"
-                />
-                <p className="text-xs text-muted-foreground">
-                  API keys enable real-time synchronization
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="property_id">Property ID (Optional)</Label>
-                <Input
-                  id="property_id"
-                  value={formData.property_id}
-                  onChange={(e) => setFormData({ ...formData, property_id: e.target.value })}
-                  placeholder="Your listing ID on the platform"
-                />
-              </div>
-              <div className="flex justify-end gap-3 pt-4">
-                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={!selectedConnection && !formData.platform} data-testid="ota-submit-btn">
-                  {selectedConnection ? "Update" : "Connect"}
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
       </div>
 
-      {/* Calendar Link Card - Primary Feature */}
+      {/* Export Calendar Card */}
       <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Calendar className="h-6 w-6 text-primary" />
+              <Upload className="h-6 w-6 text-primary" />
             </div>
             <div>
-              <CardTitle>Calendar Sync Link (iCal)</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                Export Your Calendar
+                <Badge variant="secondary" className="text-xs">Share with OTAs</Badge>
+              </CardTitle>
               <CardDescription>
-                Copy this link and paste it into any OTA platform's calendar import
+                Copy this link and paste it into OTA platforms to share your bookings
               </CardDescription>
             </div>
           </div>
@@ -314,28 +338,6 @@ const OTAConnections = () => {
             </Button>
           </div>
           
-          <div className="bg-muted/50 rounded-lg p-4">
-            <h4 className="font-medium mb-2">How to use:</h4>
-            <ol className="text-sm text-muted-foreground space-y-2">
-              <li className="flex items-start gap-2">
-                <span className="bg-primary/10 text-primary rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold flex-shrink-0">1</span>
-                <span>Copy the calendar link above</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="bg-primary/10 text-primary rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold flex-shrink-0">2</span>
-                <span>Go to your OTA platform (Airbnb, Booking.com, etc.)</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="bg-primary/10 text-primary rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold flex-shrink-0">3</span>
-                <span>Find "Calendar Sync" or "Import Calendar" in settings</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="bg-primary/10 text-primary rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold flex-shrink-0">4</span>
-                <span>Paste the link and save - your bookings will sync automatically!</span>
-              </li>
-            </ol>
-          </div>
-
           <div className="flex flex-wrap gap-2">
             <Badge variant="secondary" className="gap-1">
               <Check className="h-3 w-3" />
@@ -349,112 +351,328 @@ const OTAConnections = () => {
               <Check className="h-3 w-3" />
               Works with VRBO
             </Badge>
-            <Badge variant="secondary" className="gap-1">
-              <Check className="h-3 w-3" />
-              Works with Google Calendar
-            </Badge>
           </div>
         </CardContent>
       </Card>
 
-      {/* Info Banner */}
-      <Card className="bg-accent/10 border-accent/20">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-accent mt-0.5" />
-            <div>
-              <p className="font-medium">Optional: Direct API Integration</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                For real-time two-way sync, you can also connect using API keys from each platform below. 
-                The calendar link above works without any API keys.
-              </p>
+      {/* Import Calendar Card */}
+      <Card className="border-blue-200 bg-gradient-to-br from-blue-50/50 to-transparent dark:from-blue-950/20">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                <Download className="h-6 w-6 text-blue-600" />
+              </div>
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  Import External Calendars
+                  <Badge className="bg-blue-100 text-blue-700 text-xs">Two-way Sync</Badge>
+                </CardTitle>
+                <CardDescription>
+                  Import calendars from OTAs to block dates and prevent double bookings
+                </CardDescription>
+              </div>
+            </div>
+            <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="rounded-full gap-2" data-testid="add-import-btn">
+                  <Plus className="h-4 w-4" />
+                  Import Calendar
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Import External Calendar</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleImportSubmit} className="space-y-4 mt-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="import-url">Calendar URL (iCal/ICS)</Label>
+                    <Input
+                      id="import-url"
+                      value={importFormData.url}
+                      onChange={(e) => setImportFormData({ ...importFormData, url: e.target.value })}
+                      placeholder="https://www.airbnb.com/calendar/ical/..."
+                      data-testid="import-url-input"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Paste the iCal export URL from your OTA platform
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Platform</Label>
+                    <Select
+                      value={importFormData.platform}
+                      onValueChange={(value) => setImportFormData({ ...importFormData, platform: value })}
+                    >
+                      <SelectTrigger data-testid="import-platform-select">
+                        <SelectValue placeholder="Select platform" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {platforms.map(p => (
+                          <SelectItem key={p.id} value={p.id}>
+                            <div className="flex items-center gap-2">
+                              <p.icon className={`h-4 w-4 ${p.color}`} />
+                              {p.name}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="import-name">Display Name (Optional)</Label>
+                    <Input
+                      id="import-name"
+                      value={importFormData.name}
+                      onChange={(e) => setImportFormData({ ...importFormData, name: e.target.value })}
+                      placeholder="e.g., My Airbnb Listing"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-3 pt-4">
+                    <Button type="button" variant="outline" onClick={() => setImportDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={!importFormData.url} data-testid="import-submit-btn">
+                      Add Calendar
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {calendarImports.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              <Download className="h-10 w-10 mx-auto mb-3 opacity-50" />
+              <p className="font-medium">No calendars imported yet</p>
+              <p className="text-sm mt-1">Import calendars from Airbnb, Booking.com, etc. to sync dates</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {calendarImports.map((importItem) => {
+                const platform = getPlatformInfo(importItem.platform);
+                const Icon = platform.icon;
+                return (
+                  <div 
+                    key={importItem.id} 
+                    className="flex items-center justify-between p-4 rounded-lg border bg-card hover:shadow-sm transition-shadow"
+                    data-testid={`import-item-${importItem.id}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className={`w-10 h-10 rounded-lg ${platform.bgColor} flex items-center justify-center`}>
+                        <Icon className={`h-5 w-5 ${platform.color}`} />
+                      </div>
+                      <div>
+                        <p className="font-medium">{importItem.name}</p>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                          {importItem.last_sync ? (
+                            <>
+                              <span>{importItem.events_count} events</span>
+                              <span>•</span>
+                              <span>Synced {new Date(importItem.last_sync).toLocaleDateString()}</span>
+                            </>
+                          ) : (
+                            <span>Not synced yet</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {importItem.last_sync_status === "success" && (
+                        <Badge variant="secondary" className="bg-green-100 text-green-700 gap-1">
+                          <Check className="h-3 w-3" />
+                          Synced
+                        </Badge>
+                      )}
+                      {importItem.last_sync_status?.startsWith("error") && (
+                        <Badge variant="destructive" className="gap-1">
+                          <AlertCircle className="h-3 w-3" />
+                          Error
+                        </Badge>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleSyncImport(importItem)}
+                        disabled={syncingImport === importItem.id}
+                        data-testid={`sync-import-${importItem.id}`}
+                      >
+                        <RefreshCw className={`h-4 w-4 mr-1 ${syncingImport === importItem.id ? 'animate-spin' : ''}`} />
+                        Sync
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() => { setSelectedImport(importItem); setDeleteImportDialogOpen(true); }}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* How it Works */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">How Calendar Sync Works</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div className="space-y-3">
+              <h4 className="font-medium flex items-center gap-2">
+                <Upload className="h-4 w-4 text-primary" />
+                Export (Share your bookings)
+              </h4>
+              <ol className="text-sm text-muted-foreground space-y-2 pl-6">
+                <li>1. Copy your calendar link above</li>
+                <li>2. Go to Airbnb/Booking.com calendar settings</li>
+                <li>3. Find "Import Calendar" and paste the link</li>
+                <li>4. Your Booksetu bookings will show as blocked</li>
+              </ol>
+            </div>
+            <div className="space-y-3">
+              <h4 className="font-medium flex items-center gap-2">
+                <Download className="h-4 w-4 text-blue-600" />
+                Import (Get OTA bookings)
+              </h4>
+              <ol className="text-sm text-muted-foreground space-y-2 pl-6">
+                <li>1. Go to your OTA's calendar settings</li>
+                <li>2. Find "Export Calendar" and copy the iCal URL</li>
+                <li>3. Click "Import Calendar" above and paste</li>
+                <li>4. Click Sync to fetch blocked dates</li>
+              </ol>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Connections Grid */}
-      {connections.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <Link2 className="h-12 w-12 text-muted-foreground/50 mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No API connections yet</h3>
-            <p className="text-muted-foreground mb-4 text-center max-w-md">
-              You can use the calendar link above, or add API connections for real-time sync
-            </p>
-            <Button onClick={() => setDialogOpen(true)} variant="outline" className="rounded-full gap-2">
-              <Plus className="h-4 w-4" />
-              Add API Connection
-            </Button>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold">API Connections</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {connections.map((connection) => {
-              const platform = getPlatformInfo(connection.platform);
-              const Icon = platform.icon;
-              return (
-                <Card key={connection.id} className="card-hover">
-                  <CardContent className="p-6">
-                    <div className="flex items-start justify-between mb-4">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-12 h-12 rounded-xl bg-muted flex items-center justify-center`}>
-                          <Icon className={`h-6 w-6 ${platform.color}`} />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-lg">{platform.name}</h3>
-                          <div className="flex items-center gap-2 mt-1">
-                            {connection.status === "connected" ? (
-                              <Badge className="bg-green-100 text-green-700 gap-1">
-                                <Check className="h-3 w-3" />
-                                Connected
-                              </Badge>
-                            ) : (
-                              <Badge variant="secondary">Pending Setup</Badge>
-                            )}
-                          </div>
-                        </div>
+      {/* API Connections Section (kept for advanced users) */}
+      <Card className="bg-muted/30">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-lg flex items-center gap-2">
+                Advanced: API Connections
+                <Badge variant="outline" className="text-xs">Optional</Badge>
+              </CardTitle>
+              <CardDescription>
+                For real-time two-way sync using platform APIs (requires API keys)
+              </CardDescription>
+            </div>
+            <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
+              <DialogTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-2" data-testid="add-ota-btn">
+                  <Plus className="h-4 w-4" />
+                  Add API
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>{selectedConnection ? "Edit Connection" : "Connect Platform API"}</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmit} className="space-y-4 mt-4">
+                  {!selectedConnection && (
+                    <div className="space-y-2">
+                      <Label>Platform</Label>
+                      <div className="grid grid-cols-2 gap-3">
+                        {availablePlatforms.slice(0, 6).map(platform => {
+                          const Icon = platform.icon;
+                          return (
+                            <button
+                              key={platform.id}
+                              type="button"
+                              onClick={() => setFormData({ ...formData, platform: platform.id })}
+                              className={`p-4 rounded-lg border-2 transition-all ${
+                                formData.platform === platform.id 
+                                  ? "border-primary bg-primary/5" 
+                                  : "border-border hover:border-muted-foreground"
+                              }`}
+                            >
+                              <Icon className={`h-8 w-8 mx-auto mb-2 ${platform.color}`} />
+                              <p className="text-sm font-medium">{platform.name}</p>
+                            </button>
+                          );
+                        })}
                       </div>
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    <Label htmlFor="api_key">API Key</Label>
+                    <Input
+                      id="api_key"
+                      type="password"
+                      value={formData.api_key}
+                      onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
+                      placeholder="Enter API key"
+                      data-testid="ota-api-key-input"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="property_id">Property ID</Label>
+                    <Input
+                      id="property_id"
+                      value={formData.property_id}
+                      onChange={(e) => setFormData({ ...formData, property_id: e.target.value })}
+                      placeholder="Your listing ID on the platform"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-3 pt-4">
+                    <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                      Cancel
+                    </Button>
+                    <Button type="submit" disabled={!selectedConnection && !formData.platform} data-testid="ota-submit-btn">
+                      {selectedConnection ? "Update" : "Connect"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+        </CardHeader>
+        {connections.length > 0 && (
+          <CardContent>
+            <div className="space-y-3">
+              {connections.map((connection) => {
+                const platform = getPlatformInfo(connection.platform);
+                const Icon = platform.icon;
+                return (
+                  <div key={connection.id} className="flex items-center justify-between p-3 rounded-lg border">
+                    <div className="flex items-center gap-3">
+                      <Icon className={`h-5 w-5 ${platform.color}`} />
+                      <div>
+                        <p className="font-medium">{platform.name}</p>
+                        <p className="text-xs text-muted-foreground">{connection.property_id || "No property ID"}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
                       <Switch
                         checked={connection.is_active}
                         onCheckedChange={() => handleToggleActive(connection)}
                       />
-                    </div>
-
-                    {connection.property_id && (
-                      <p className="text-sm text-muted-foreground mb-4">
-                        Property ID: {connection.property_id}
-                      </p>
-                    )}
-
-                    {connection.last_sync && (
-                      <p className="text-xs text-muted-foreground mb-4">
-                        Last synced: {new Date(connection.last_sync).toLocaleString()}
-                      </p>
-                    )}
-
-                    <div className="flex gap-2">
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        className="flex-1"
                         onClick={() => handleSync(connection)}
                         disabled={syncing === connection.id}
                       >
-                        <RefreshCw className={`h-4 w-4 mr-1 ${syncing === connection.id ? 'animate-spin' : ''}`} />
-                        Sync
+                        <RefreshCw className={`h-4 w-4 ${syncing === connection.id ? 'animate-spin' : ''}`} />
                       </Button>
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         onClick={() => handleEdit(connection)}
                       >
                         Edit
                       </Button>
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
                         className="text-destructive"
                         onClick={() => { setSelectedConnection(connection); setDeleteDialogOpen(true); }}
@@ -462,29 +680,33 @@ const OTAConnections = () => {
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        )}
+      </Card>
 
-            {/* Add More Platforms */}
-            {availablePlatforms.length > 0 && (
-              <Card className="border-dashed">
-                <CardContent className="flex flex-col items-center justify-center py-12">
-                  <Link2 className="h-10 w-10 text-muted-foreground/50 mb-3" />
-                  <p className="text-muted-foreground mb-3">Add more API connections</p>
-                  <Button variant="outline" onClick={() => setDialogOpen(true)} className="rounded-full">
-                    <Plus className="h-4 w-4 mr-1" />
-                    Add Platform
-                  </Button>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Delete Import Confirmation */}
+      <AlertDialog open={deleteImportDialogOpen} onOpenChange={setDeleteImportDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove Imported Calendar</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will remove the imported calendar and all its synced events. You can re-import anytime.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteImport} className="bg-destructive text-destructive-foreground">
+              Remove
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-      {/* Delete Confirmation */}
+      {/* Delete Connection Confirmation */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
