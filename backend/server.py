@@ -209,6 +209,15 @@ class TeamMemberAdd(BaseModel):
 class TeamMemberUpdate(BaseModel):
     is_active: Optional[bool] = None
 
+class CalendarImportCreate(BaseModel):
+    url: str
+    platform: str  # airbnb, booking, vrbo, google, other
+    name: Optional[str] = ""  # Optional custom name
+
+class CalendarImportUpdate(BaseModel):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+
 # ==================== AUTH HELPERS ====================
 
 def hash_password(password: str) -> str:
