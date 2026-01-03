@@ -1457,6 +1457,129 @@ async def sync_ota_connection(connection_id: str, user: dict = Depends(get_curre
     
     return {"message": f"Synced with {connection['platform']}", "last_sync": now}
 
+# ==================== CALENDAR EXPORT (iCal) ====================
+
+def generate_calendar_token(user_id: str, property_id: str) -> str:
+    """Generate a unique token for calendar access"""
+    secret = os.environ.get('JWT_SECRET', 'default-secret')
+    data = f"{user_id}:{property_id}:{secret}"
+    return hashlib.sha256(data.encode()).hexdigest()[:32]
+
+@api_router.get("/calendar/export/token")
+async def get_calendar_export_token(property_id: Optional[str] = None, user: dict = Depends(get_current_user)):
+    """Get the calendar export URL with token for sharing with OTA platforms"""
+    active_property = property_id or user.get("active_property_id")
+    
+    if not active_property:
+        raise HTTPException(status_code=400, detail="No property selected")
+    
+    # Verify property belongs to user
+    prop = await db.properties.find_one({"id": active_property, "user_id": user["id"]})
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    token = generate_calendar_token(user["id"], active_property)
+    
+    # Get base URL from request or use environment
+    base_url = os.environ.get('REACT_APP_BACKEND_URL', '')
+    if not base_url:
+        base_url = 'https://your-domain.com'
+    
+    calendar_url = f"{base_url}/api/calendar/ical/{active_property}/{token}"
+    
+    return {
+        "calendar_url": calendar_url,
+        "property_id": active_property,
+        "property_name": prop.get("name"),
+        "instructions": "Copy this URL and paste it into your OTA platform's calendar sync settings"
+    }
+
+@api_router.get("/calendar/ical/{property_id}/{token}")
+async def export_ical_calendar(property_id: str, token: str):
+    """Export bookings as iCal format for OTA platforms"""
+    
+    # Find the property and verify token
+    prop = await db.properties.find_one({"id": property_id})
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    
+    user_id = prop["user_id"]
+    expected_token = generate_calendar_token(user_id, property_id)
+    
+    if token != expected_token:
+        raise HTTPException(status_code=403, detail="Invalid calendar token")
+    
+    # Get all bookings for this property
+    bookings = await db.bookings.find({
+        "user_id": user_id,
+        "property_id": property_id,
+        "status": {"$in": ["confirmed", "pending"]}
+    }, {"_id": 0}).to_list(1000)
+    
+    # Get room names
+    room_ids = list(set(b["room_id"] for b in bookings))
+    rooms = await db.rooms.find({"id": {"$in": room_ids}}, {"_id": 0, "id": 1, "name": 1}).to_list(100)
+    room_map = {r["id"]: r["name"] for r in rooms}
+    
+    # Generate iCal content
+    now = datetime.now(timezone.utc)
+    property_name = prop.get("name", "Property")
+    
+    ical_lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        f"PRODID:-//Booksetu//{property_name}//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        f"X-WR-CALNAME:{property_name} Bookings",
+        f"X-WR-TIMEZONE:Asia/Kolkata",
+    ]
+    
+    for booking in bookings:
+        room_name = room_map.get(booking["room_id"], "Room")
+        check_in = booking["check_in"].replace("-", "")
+        check_out = booking["check_out"].replace("-", "")
+        
+        # Create unique ID for event
+        event_uid = f"{booking['id']}@booksetu.com"
+        
+        # Format created_at for DTSTAMP
+        created = booking.get("created_at", now.isoformat())
+        if isinstance(created, str):
+            try:
+                created_dt = datetime.fromisoformat(created.replace("Z", "+00:00"))
+                dtstamp = created_dt.strftime("%Y%m%dT%H%M%SZ")
+            except:
+                dtstamp = now.strftime("%Y%m%dT%H%M%SZ")
+        else:
+            dtstamp = now.strftime("%Y%m%dT%H%M%SZ")
+        
+        ical_lines.extend([
+            "BEGIN:VEVENT",
+            f"UID:{event_uid}",
+            f"DTSTAMP:{dtstamp}",
+            f"DTSTART;VALUE=DATE:{check_in}",
+            f"DTEND;VALUE=DATE:{check_out}",
+            f"SUMMARY:{room_name} - {booking['guest_name']}",
+            f"DESCRIPTION:Guest: {booking['guest_name']}\\nEmail: {booking.get('guest_email', 'N/A')}\\nPhone: {booking.get('guest_phone', 'N/A')}\\nGuests: {booking.get('num_guests', 1)}\\nAmount: ₹{booking.get('total_amount', 0):,.2f}",
+            f"LOCATION:{property_name}",
+            f"STATUS:CONFIRMED",
+            "TRANSP:OPAQUE",
+            "END:VEVENT",
+        ])
+    
+    ical_lines.append("END:VCALENDAR")
+    
+    ical_content = "\r\n".join(ical_lines)
+    
+    return Response(
+        content=ical_content,
+        media_type="text/calendar",
+        headers={
+            "Content-Disposition": f'attachment; filename="{property_name.replace(" ", "_")}_bookings.ics"'
+        }
+    )
+
 # ==================== SUBSCRIPTION ROUTES ====================
 
 @api_router.get("/subscription/plans")
