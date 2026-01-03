@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Booksetu</string>
+    <string name="title_activity_main">Booksetu</string>
+    <string name="package_name">com.booksetu.app</string>
+    <string name="custom_url_scheme">com.booksetu.app</string>
+</resources>
