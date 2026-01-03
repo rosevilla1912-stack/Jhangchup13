@@ -67,6 +67,9 @@ export const updateOTAConnection = (id, data) => api.put(`/ota-connections/${id}
 export const deleteOTAConnection = (id) => api.delete(`/ota-connections/${id}`);
 export const syncOTAConnection = (id) => api.post(`/ota-connections/${id}/sync`);
 
+// Calendar Export (iCal)
+export const getCalendarExportToken = (propertyId) => api.get("/calendar/export/token", { params: propertyId ? { property_id: propertyId } : {} });
+
 // Subscription
 export const getSubscriptionPlans = () => api.get("/subscription/plans");
 export const getSubscriptionStatus = () => api.get("/subscription/status");
