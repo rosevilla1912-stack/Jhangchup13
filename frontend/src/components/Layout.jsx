@@ -9,6 +9,7 @@ import {
   DollarSign, 
   FileText,
   Users,
+  UsersRound,
   Link2,
   CreditCard,
   Menu,
@@ -33,6 +34,7 @@ import { Badge } from "./ui/badge";
 const navItems = [
   { path: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { path: "/properties", label: "Properties", icon: Building2 },
+  { path: "/team", label: "Team", icon: UsersRound },
   { path: "/rooms", label: "Rooms", icon: BedDouble },
   { path: "/calendar", label: "Calendar", icon: CalendarDays },
   { path: "/bookings", label: "Bookings", icon: FileText },
