@@ -70,6 +70,13 @@ export const syncOTAConnection = (id) => api.post(`/ota-connections/${id}/sync`)
 // Calendar Export (iCal)
 export const getCalendarExportToken = (propertyId) => api.get("/calendar/export/token", { params: propertyId ? { property_id: propertyId } : {} });
 
+// Calendar Import (iCal)
+export const getCalendarImports = () => api.get("/calendar/imports");
+export const createCalendarImport = (data) => api.post("/calendar/imports", data);
+export const deleteCalendarImport = (id) => api.delete(`/calendar/imports/${id}`);
+export const syncCalendarImport = (id) => api.post(`/calendar/imports/${id}/sync`);
+export const getExternalBookings = () => api.get("/calendar/external-bookings");
+
 // Subscription
 export const getSubscriptionPlans = () => api.get("/subscription/plans");
 export const getSubscriptionStatus = () => api.get("/subscription/status");
