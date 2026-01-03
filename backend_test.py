@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import uuid
 
 class PropertyManagementAPITester:
-    def __init__(self, base_url="https://room-manager-17.preview.emergentagent.com"):
+    def __init__(self, base_url="https://homestay-hub-32.preview.emergentagent.com"):
         self.base_url = base_url
         self.token = None
         self.user_id = None
