@@ -13,6 +13,7 @@ import OTAConnections from "./pages/OTAConnections";
 import Subscription from "./pages/Subscription";
 import Guests from "./pages/Guests";
 import Properties from "./pages/Properties";
+import Team from "./pages/Team";
 import Layout from "./components/Layout";
 import "./App.css";
 
