@@ -65,6 +65,12 @@ FREE_TRIAL_DAYS = 180  # 6 months
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
 
+# Health check endpoint - MUST BE FIRST for Kubernetes probes
+@app.get("/health")
+async def health_check():
+    """Health check endpoint for Kubernetes liveness/readiness probes"""
+    return {"status": "healthy"}
+
 # ==================== MODELS ====================
 
 class UserCreate(BaseModel):
