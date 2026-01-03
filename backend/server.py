@@ -1705,10 +1705,7 @@ async def get_calendar_bookings(
     
     return bookings
 
-# Include router
-app.include_router(api_router)
-
-# Health check endpoint for Kubernetes
+# Health check endpoint for Kubernetes (before router include for priority)
 @app.get("/health")
 async def health_check():
     """Health check endpoint for Kubernetes liveness/readiness probes"""
@@ -1718,6 +1715,19 @@ async def health_check():
         return {"status": "healthy", "database": "connected"}
     except Exception as e:
         return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+
+# Also add under /api prefix in case proxy routes it there
+@api_router.get("/health")
+async def api_health_check():
+    """Health check endpoint under /api prefix"""
+    try:
+        await db.command("ping")
+        return {"status": "healthy", "database": "connected"}
+    except Exception as e:
+        return {"status": "unhealthy", "database": "disconnected", "error": str(e)}
+
+# Include router
+app.include_router(api_router)
 
 app.add_middleware(
     CORSMiddleware,
