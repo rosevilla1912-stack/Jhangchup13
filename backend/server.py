@@ -1589,6 +1589,264 @@ async def export_ical_calendar(property_id: str, token: str):
         }
     )
 
+# ==================== CALENDAR IMPORT (iCal) ====================
+
+import httpx
+
+def parse_ical_content(ical_content: str) -> List[Dict[str, Any]]:
+    """Parse iCal content and extract events"""
+    events = []
+    current_event = None
+    
+    lines = ical_content.replace('\r\n ', '').replace('\r\n\t', '').split('\r\n')
+    if len(lines) == 1:
+        lines = ical_content.replace('\n ', '').replace('\n\t', '').split('\n')
+    
+    for line in lines:
+        line = line.strip()
+        if line == "BEGIN:VEVENT":
+            current_event = {}
+        elif line == "END:VEVENT" and current_event is not None:
+            events.append(current_event)
+            current_event = None
+        elif current_event is not None and ":" in line:
+            # Handle properties with parameters (e.g., DTSTART;VALUE=DATE:20260110)
+            if ";" in line.split(":")[0]:
+                key = line.split(";")[0]
+                value = line.split(":")[-1]
+            else:
+                key, value = line.split(":", 1)
+            current_event[key.upper()] = value
+    
+    return events
+
+def parse_ical_date(date_str: str) -> Optional[str]:
+    """Parse iCal date format to YYYY-MM-DD"""
+    try:
+        # Handle DATE format (YYYYMMDD)
+        if len(date_str) == 8:
+            return f"{date_str[:4]}-{date_str[4:6]}-{date_str[6:8]}"
+        # Handle DATETIME format (YYYYMMDDTHHMMSS or YYYYMMDDTHHMMSSZ)
+        if len(date_str) >= 15:
+            return f"{date_str[:4]}-{date_str[4:6]}-{date_str[6:8]}"
+        return None
+    except:
+        return None
+
+@api_router.get("/calendar/imports")
+async def get_calendar_imports(user: dict = Depends(get_current_user)):
+    """Get all calendar imports for the current property"""
+    active_property = user.get("active_property_id")
+    if not active_property:
+        return []
+    
+    imports = await db.calendar_imports.find(
+        {"user_id": user["id"], "property_id": active_property},
+        {"_id": 0}
+    ).to_list(100)
+    
+    return imports
+
+@api_router.post("/calendar/imports")
+async def create_calendar_import(import_data: CalendarImportCreate, user: dict = Depends(get_current_user)):
+    """Add a new calendar import URL"""
+    active_property = user.get("active_property_id")
+    if not active_property:
+        raise HTTPException(status_code=400, detail="No property selected")
+    
+    # Validate URL
+    if not import_data.url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=400, detail="Invalid URL format")
+    
+    # Check for duplicate
+    existing = await db.calendar_imports.find_one({
+        "user_id": user["id"],
+        "property_id": active_property,
+        "url": import_data.url
+    })
+    if existing:
+        raise HTTPException(status_code=400, detail="This calendar URL is already imported")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    # Auto-detect platform from URL
+    platform = import_data.platform.lower()
+    if not platform or platform == "other":
+        url_lower = import_data.url.lower()
+        if "airbnb" in url_lower:
+            platform = "airbnb"
+        elif "booking.com" in url_lower:
+            platform = "booking"
+        elif "vrbo" in url_lower or "homeaway" in url_lower:
+            platform = "vrbo"
+        elif "google" in url_lower:
+            platform = "google"
+        elif "tripadvisor" in url_lower:
+            platform = "tripadvisor"
+        else:
+            platform = "other"
+    
+    calendar_import = {
+        "id": str(uuid.uuid4()),
+        "user_id": user["id"],
+        "property_id": active_property,
+        "url": import_data.url,
+        "platform": platform,
+        "name": import_data.name or f"{platform.title()} Calendar",
+        "is_active": True,
+        "last_sync": None,
+        "last_sync_status": None,
+        "events_count": 0,
+        "created_at": now,
+        "updated_at": now
+    }
+    
+    await db.calendar_imports.insert_one(calendar_import)
+    del calendar_import["_id"]
+    
+    return calendar_import
+
+@api_router.delete("/calendar/imports/{import_id}")
+async def delete_calendar_import(import_id: str, user: dict = Depends(get_current_user)):
+    """Delete a calendar import and its external bookings"""
+    cal_import = await db.calendar_imports.find_one({
+        "id": import_id,
+        "user_id": user["id"]
+    })
+    
+    if not cal_import:
+        raise HTTPException(status_code=404, detail="Calendar import not found")
+    
+    # Delete associated external bookings
+    await db.external_bookings.delete_many({"import_id": import_id})
+    
+    # Delete the import
+    await db.calendar_imports.delete_one({"id": import_id})
+    
+    return {"message": "Calendar import deleted successfully"}
+
+@api_router.post("/calendar/imports/{import_id}/sync")
+async def sync_calendar_import(import_id: str, user: dict = Depends(get_current_user)):
+    """Fetch and sync events from an imported calendar"""
+    cal_import = await db.calendar_imports.find_one({
+        "id": import_id,
+        "user_id": user["id"]
+    })
+    
+    if not cal_import:
+        raise HTTPException(status_code=404, detail="Calendar import not found")
+    
+    now = datetime.now(timezone.utc).isoformat()
+    
+    try:
+        # Fetch the iCal content
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.get(cal_import["url"])
+            response.raise_for_status()
+            ical_content = response.text
+        
+        # Parse the iCal content
+        events = parse_ical_content(ical_content)
+        
+        # Delete old external bookings from this import
+        await db.external_bookings.delete_many({"import_id": import_id})
+        
+        # Create new external bookings
+        imported_count = 0
+        for event in events:
+            dtstart = event.get("DTSTART")
+            dtend = event.get("DTEND")
+            
+            if not dtstart:
+                continue
+            
+            check_in = parse_ical_date(dtstart)
+            check_out = parse_ical_date(dtend) if dtend else check_in
+            
+            if not check_in:
+                continue
+            
+            # Skip past events (more than 30 days ago)
+            try:
+                check_in_date = datetime.strptime(check_in, "%Y-%m-%d")
+                if check_in_date < datetime.now() - timedelta(days=30):
+                    continue
+            except:
+                pass
+            
+            summary = event.get("SUMMARY", "External Booking")
+            uid = event.get("UID", str(uuid.uuid4()))
+            
+            external_booking = {
+                "id": str(uuid.uuid4()),
+                "external_uid": uid,
+                "import_id": import_id,
+                "user_id": user["id"],
+                "property_id": cal_import["property_id"],
+                "platform": cal_import["platform"],
+                "summary": summary,
+                "check_in": check_in,
+                "check_out": check_out,
+                "description": event.get("DESCRIPTION", ""),
+                "created_at": now
+            }
+            
+            await db.external_bookings.insert_one(external_booking)
+            imported_count += 1
+        
+        # Update import status
+        await db.calendar_imports.update_one(
+            {"id": import_id},
+            {"$set": {
+                "last_sync": now,
+                "last_sync_status": "success",
+                "events_count": imported_count,
+                "updated_at": now
+            }}
+        )
+        
+        return {
+            "message": f"Successfully synced {imported_count} events",
+            "events_count": imported_count,
+            "last_sync": now
+        }
+        
+    except httpx.HTTPError as e:
+        await db.calendar_imports.update_one(
+            {"id": import_id},
+            {"$set": {
+                "last_sync": now,
+                "last_sync_status": f"error: {str(e)}",
+                "updated_at": now
+            }}
+        )
+        raise HTTPException(status_code=400, detail=f"Failed to fetch calendar: {str(e)}")
+    except Exception as e:
+        await db.calendar_imports.update_one(
+            {"id": import_id},
+            {"$set": {
+                "last_sync": now,
+                "last_sync_status": f"error: {str(e)}",
+                "updated_at": now
+            }}
+        )
+        raise HTTPException(status_code=500, detail=f"Failed to sync calendar: {str(e)}")
+
+@api_router.get("/calendar/external-bookings")
+async def get_external_bookings(user: dict = Depends(get_current_user)):
+    """Get all external bookings (imported from OTA calendars) for the current property"""
+    active_property = user.get("active_property_id")
+    if not active_property:
+        return []
+    
+    # Get external bookings
+    external_bookings = await db.external_bookings.find(
+        {"user_id": user["id"], "property_id": active_property},
+        {"_id": 0}
+    ).to_list(500)
+    
+    return external_bookings
+
 # ==================== SUBSCRIPTION ROUTES ====================
 
 @api_router.get("/subscription/plans")
